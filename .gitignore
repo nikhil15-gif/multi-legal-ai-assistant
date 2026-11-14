@@ -7,6 +7,8 @@ __pycache__/
 env/
 venv/
 ENV/
+python_runtime/
+backend/python_runtime/
 build/
 develop-eggs/
 dist/
@@ -23,6 +25,10 @@ wheels/
 .installed.cfg
 *.egg
 .pytest_cache/
+
+# Logs & Runtime
+runtime-logs/
+*.log
 
 # Node
 node_modules/

@@ -10,6 +10,7 @@ import SettingsPage from './pages/SettingsPage';
 import { useTheme } from './hooks/useTheme';
 import { fetchAiStatus } from './services/api';
 import { Scale, Heart, ShieldAlert, PhoneCall } from 'lucide-react';
+import { TRANSLATIONS } from './services/i18n';
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState('home');
@@ -19,6 +20,7 @@ export default function App() {
   const [aiStatus, setAiStatus] = useState(null);
   const [chatInitialPrompt, setChatInitialPrompt] = useState(null);
   const { theme, toggleTheme } = useTheme();
+  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
 
   useEffect(() => {
     localStorage.setItem('legalsaathi_lang', currentLang);
@@ -53,7 +55,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors">
+    <div className="app-frame min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors">
       {/* Top Navbar */}
       <Navbar
         currentPage={currentPage}
@@ -69,7 +71,7 @@ export default function App() {
       <DisclaimerBanner currentLang={currentLang} />
 
       {/* Main Page Workspace */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+      <main className="app-main relative flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-10">
         {currentPage === 'home' && (
           <HomePage
             onNavigate={setCurrentPage}
@@ -95,7 +97,7 @@ export default function App() {
           <DocumentPage currentLang={currentLang} />
         )}
         {currentPage === 'about' && (
-          <AboutPage />
+          <AboutPage currentLang={currentLang} />
         )}
         {currentPage === 'settings' && (
           <SettingsPage
@@ -110,29 +112,30 @@ export default function App() {
       </main>
 
       {/* Clean Professional Footer */}
-      <footer className="bg-slate-900 border-t border-slate-800 text-slate-400 text-xs py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+      <footer className="relative overflow-hidden bg-slate-950 border-t border-amber-200/10 text-slate-400 text-xs py-8">
+        <div className="footer-glow" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center space-x-2">
             <div className="w-6 h-6 rounded bg-teal-600 flex items-center justify-center text-white">
               <Scale className="w-3.5 h-3.5" />
             </div>
-            <span className="font-bold text-white">LegalSaathi AI</span>
-            <span>• Multilingual Legal Rights Awareness Platform</span>
+            <span className="font-bold text-white">{t.appName}</span>
+            <span>• {t.footerTagline}</span>
           </div>
 
           <div className="flex items-center space-x-6 text-[11px]">
             <span className="flex items-center space-x-1 text-slate-300">
               <PhoneCall className="w-3 h-3 text-red-400" />
-              <span>National Emergency: <strong>112</strong></span>
+              <span>{t.footerEmergency}: <strong>112</strong></span>
             </span>
             <span className="flex items-center space-x-1 text-slate-300">
               <ShieldAlert className="w-3 h-3 text-teal-400" />
-              <span>Free Legal Aid (NALSA): <strong>15100</strong></span>
+              <span>{t.footerAid} (NALSA): <strong>15100</strong></span>
             </span>
           </div>
 
           <div className="text-[11px] text-slate-500">
-            Final-Year Engineering Major Project Demonstration
+            {t.footerProject}
           </div>
         </div>
       </footer>

@@ -1,287 +1,672 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Search, 
-  Filter, 
-  BookOpen, 
-  ExternalLink, 
-  CheckCircle, 
-  FileText, 
-  Tag, 
-  Calendar, 
-  ChevronRight,
+import React, { useEffect, useState } from 'react';
+import {
+  BookOpen,
+  ExternalLink,
   Loader2,
-  Sparkles
+  Search,
+  Sparkles,
+  GitBranch,
+  Calendar,
+  CheckCircle2,
+  History,
+  Scale,
+  PlusCircle,
+  FileCheck
 } from 'lucide-react';
-import { fetchLegalCategories, searchLegalKnowledge } from '../services/api';
+import {
+  fetchLegalCategories,
+  searchLegalKnowledge,
+  fetchStatuteRegistry,
+  updateStatuteSource,
+  compareRetrieval
+} from '../services/api';
+import { TRANSLATIONS } from '../services/i18n';
 
 export default function KnowledgePage({ currentLang, onAskAboutTopic }) {
+  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
+  const [activeTab, setActiveTab] = useState('explorer'); // 'explorer', 'registry', 'benchmark'
+
+  // Explorer state
   const [categories, setCategories] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [selected, setSelected] = useState('');
+  const [query, setQuery] = useState('');
   const [records, setRecords] = useState([]);
-  const [selectedRecord, setSelectedRecord] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [selectedRecord, setSelectedRecord] = useState(null);
+
+  // Registry state
+  const [statutes, setStatutes] = useState([]);
+  const [registryLoading, setRegistryLoading] = useState(false);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [updateForm, setUpdateForm] = useState({
+    statute_id: '',
+    new_version: '',
+    effective_date: '',
+    official_source_url: '',
+    amendment_note: '',
+    verified_by: 'LegalSaathi Verification Officer'
+  });
+  const [updateStatus, setUpdateStatus] = useState('');
+
+  // Benchmark / Comparison state
+  const [compareQuery, setCompareQuery] = useState('What are my rights if an employer refuses to pay my salary?');
+  const [compareResult, setCompareResult] = useState(null);
+  const [comparing, setComparing] = useState(false);
+
+  const loadExplorer = async (nextQuery = query, nextCategory = selected) => {
+    setLoading(true);
+    try {
+      const result = await searchLegalKnowledge(nextQuery, nextCategory);
+      setRecords(result.results || []);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadRegistry = async () => {
+    setRegistryLoading(true);
+    try {
+      const data = await fetchStatuteRegistry();
+      setStatutes(data || []);
+      if (data && data.length > 0 && !updateForm.statute_id) {
+        setUpdateForm((prev) => ({
+          ...prev,
+          statute_id: data[0].statute_id,
+          official_source_url: data[0].canonical_source_url
+        }));
+      }
+    } finally {
+      setRegistryLoading(false);
+    }
+  };
+
+  const handleRunComparison = async () => {
+    if (!compareQuery.trim()) return;
+    setComparing(true);
+    try {
+      const res = await compareRetrieval(compareQuery);
+      setCompareResult(res);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setComparing(false);
+    }
+  };
 
   useEffect(() => {
-    async function initData() {
+    (async () => {
       try {
         const cats = await fetchLegalCategories();
         setCategories(cats);
-        const res = await searchLegalKnowledge();
-        setRecords(res.results || []);
-      } catch (err) {
-        console.error("Failed to load knowledge base:", err);
       } finally {
-        setLoading(false);
+        await loadExplorer('', '');
       }
-    }
-    initData();
+    })();
   }, []);
 
-  const handleSearch = async (e) => {
-    if (e) e.preventDefault();
-    setLoading(true);
+  useEffect(() => {
+    if (activeTab === 'registry') {
+      loadRegistry();
+    } else if (activeTab === 'benchmark' && !compareResult) {
+      handleRunComparison();
+    }
+  }, [activeTab]);
+
+  const handleUpdateSubmit = async (e) => {
+    e.preventDefault();
+    setUpdateStatus('Saving update and re-indexing knowledge base...');
     try {
-      const res = await searchLegalKnowledge(searchQuery, selectedCategory);
-      setRecords(res.results || []);
+      const res = await updateStatuteSource(updateForm);
+      setUpdateStatus(`✅ ${res.message}`);
+      await loadRegistry();
+      await loadExplorer();
+      setTimeout(() => {
+        setShowUpdateModal(false);
+        setUpdateStatus('');
+      }, 1800);
     } catch (err) {
-      console.error("Search error:", err);
-    } finally {
-      setLoading(false);
+      setUpdateStatus(`❌ ${err.message}`);
     }
   };
 
-  const handleCategorySelect = async (cat) => {
-    const newCat = selectedCategory === cat ? '' : cat;
-    setSelectedCategory(newCat);
-    setLoading(true);
-    try {
-      const res = await searchLegalKnowledge(searchQuery, newCat);
-      setRecords(res.results || []);
-    } catch (err) {
-      console.error("Filter error:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const explanation = (record) =>
+    currentLang === 'hi' && record.simplified_explanation_hi
+      ? record.simplified_explanation_hi
+      : currentLang === 'kn' && record.simplified_explanation_kn
+      ? record.simplified_explanation_kn
+      : record.simplified_explanation;
 
   return (
-    <div className="space-y-6 py-4">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="page-enter mx-auto max-w-6xl space-y-5 py-7">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5 dark:border-slate-800">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center space-x-2">
-            <BookOpen className="w-6 h-6 text-teal-600" />
-            <span>Legal Knowledge Explorer</span>
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900 dark:text-white">
+            <BookOpen className="h-6 w-6 text-teal-600" />
+            {t.explorerTitle}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Curated repository of Indian statutes, sections, and citizen rights
-          </p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t.explorerSubtitle}</p>
         </div>
 
-        {/* Search input */}
-        <form onSubmit={handleSearch} className="flex items-center space-x-2 max-w-md w-full">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by act, section, or topic..."
-              className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-            />
-          </div>
+        {/* Tab Switcher */}
+        <div className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800 text-xs font-semibold">
           <button
-            type="submit"
-            className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold rounded-xl shadow-xs transition"
-          >
-            Search
-          </button>
-        </form>
-      </div>
-
-      {/* Category Filter Pills */}
-      <div className="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
-        <button
-          onClick={() => handleCategorySelect('')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
-            selectedCategory === ''
-              ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
-          }`}
-        >
-          All Categories ({records.length})
-        </button>
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => handleCategorySelect(cat)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
-              selectedCategory === cat
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+            onClick={() => setActiveTab('explorer')}
+            className={`rounded-lg px-3 py-1.5 transition ${
+              activeTab === 'explorer'
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            {cat}
+            Statute Explorer
           </button>
-        ))}
-      </div>
-
-      {/* Main Content Layout: Records Grid + Detail Pane */}
-      {loading ? (
-        <div className="flex items-center justify-center py-20 text-slate-400 space-x-2">
-          <Loader2 className="w-6 h-6 animate-spin text-teal-600" />
-          <span>Querying verified legal records...</span>
+          <button
+            onClick={() => setActiveTab('registry')}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+              activeTab === 'registry'
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            <GitBranch className="w-3.5 h-3.5 text-teal-600" />
+            <span>Source & Version Registry</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('benchmark')}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+              activeTab === 'benchmark'
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            <Scale className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Hybrid vs TF-IDF</span>
+          </button>
         </div>
-      ) : records.length === 0 ? (
-        <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8">
-          <BookOpen className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="font-bold text-slate-700 dark:text-slate-300 text-base">No legal records found</h3>
-          <p className="text-xs text-slate-500 mt-1">Try another keyword or select a different category filter.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Records List (Left 2 cols) */}
-          <div className="lg:col-span-2 space-y-3">
-            {records.map((rec) => {
-              const isSelected = selectedRecord?.document_id === rec.document_id;
-              return (
-                <div
-                  key={rec.document_id}
-                  onClick={() => setSelectedRecord(rec)}
-                  className={`p-4 bg-white dark:bg-slate-900 border rounded-2xl cursor-pointer transition shadow-xs hover:shadow-md ${
-                    isSelected
-                      ? 'border-teal-500 ring-2 ring-teal-500/10'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center space-x-2 mb-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-900">
-                          {rec.legal_category}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                          {rec.act_name}
-                        </span>
-                      </div>
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                        {rec.title}
-                      </h3>
-                    </div>
-                    <span className="text-xs font-mono font-bold text-teal-600 bg-slate-50 dark:bg-slate-800 px-2 py-1 rounded-md">
-                      {rec.section_number}
-                    </span>
-                  </div>
+      </header>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 line-clamp-2 leading-relaxed">
-                    {currentLang === 'hi' && rec.simplified_explanation_hi
-                      ? rec.simplified_explanation_hi
-                      : currentLang === 'kn' && rec.simplified_explanation_kn
-                      ? rec.simplified_explanation_kn
-                      : rec.simplified_explanation}
-                  </p>
+      {/* TAB 1: STATUTE EXPLORER */}
+      {activeTab === 'explorer' && (
+        <div className="space-y-4">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              loadExplorer();
+            }}
+            className="flex gap-2"
+          >
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 dark:border-slate-700 dark:bg-slate-900 dark:focus:ring-teal-950 text-slate-800 dark:text-slate-100"
+              />
+            </div>
+            <button className="rounded-xl bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700 shadow-sm">
+              {t.search}
+            </button>
+          </form>
 
-                  <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400">
-                    <span className="flex items-center space-x-1">
-                      <CheckCircle className="w-3 h-3 text-emerald-500" />
-                      <span>{rec.official_source_name}</span>
-                    </span>
-                    <span className="flex items-center text-teal-600 dark:text-teal-400 font-semibold group">
-                      View details <ChevronRight className="w-3 h-3 ml-0.5" />
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            <button
+              onClick={() => {
+                setSelected('');
+                loadExplorer(query, '');
+              }}
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${
+                !selected
+                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              {t.allCategories}
+            </button>
+            {categories.map((category) => (
+              <button
+                key={category}
+                onClick={() => {
+                  const next = selected === category ? '' : category;
+                  setSelected(next);
+                  loadExplorer(query, next);
+                }}
+                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${
+                  selected === category
+                    ? 'bg-teal-600 text-white'
+                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                {category}
+              </button>
+            ))}
           </div>
 
-          {/* Selected Record Detail Pane (Right 1 col) */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-              {selectedRecord ? (
-                <>
-                  <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
-                      {selectedRecord.legal_category}
-                    </span>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1">
-                      {selectedRecord.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+          {loading ? (
+            <div className="flex justify-center py-20 text-teal-600">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+          ) : records.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+              {t.noResults}
+            </div>
+          ) : (
+            <div className="grid gap-5 lg:grid-cols-3">
+              <div className="space-y-3 lg:col-span-2">
+                {records.map((record) => (
+                  <button
+                    key={record.document_id}
+                    onClick={() => setSelectedRecord(record)}
+                    className={`w-full rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:border-teal-400 dark:bg-slate-900 ${
+                      selectedRecord?.document_id === record.document_id
+                        ? 'border-teal-500 ring-2 ring-teal-100 dark:ring-teal-950'
+                        : 'border-slate-200 dark:border-slate-800'
+                    }`}
+                  >
+                    <div className="flex justify-between items-start gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-teal-700 dark:text-teal-300">
+                            {record.legal_category}
+                          </span>
+                          <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-1.5 py-0.5 rounded font-mono">
+                            v{record.statute_version || '2024.1'}
+                          </span>
+                        </div>
+                        <h2 className="mt-1 font-bold text-slate-900 dark:text-white">{record.title}</h2>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {record.act_name} · {record.section_number}
+                        </p>
+                      </div>
+                      <span className="text-[10px] text-slate-400 whitespace-nowrap">
+                        Effective: {record.effective_date}
+                      </span>
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-600 dark:text-slate-300">
+                      {explanation(record)}
+                    </p>
+                  </button>
+                ))}
+              </div>
+
+              <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-20 space-y-3">
+                {selectedRecord ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-teal-700 dark:text-teal-300">
+                        {selectedRecord.legal_category}
+                      </span>
+                      <span className="text-[10px] bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 px-2 py-0.5 rounded-full font-mono">
+                        v{selectedRecord.statute_version || '2024.1'}
+                      </span>
+                    </div>
+                    <h2 className="font-bold text-slate-900 dark:text-white">{selectedRecord.title}</h2>
+                    <p className="text-xs text-slate-500 font-medium">
                       {selectedRecord.act_name} — {selectedRecord.section_number}
                     </p>
-                  </div>
 
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                      Simplified Citizen Explanation
-                    </h4>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
-                      {currentLang === 'hi' && selectedRecord.simplified_explanation_hi
-                        ? selectedRecord.simplified_explanation_hi
-                        : currentLang === 'kn' && selectedRecord.simplified_explanation_kn
-                        ? selectedRecord.simplified_explanation_kn
-                        : selectedRecord.simplified_explanation}
-                    </p>
-                  </div>
-
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                      Statutory Source Text
-                    </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 italic bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800 leading-relaxed max-h-40 overflow-y-auto">
-                      "{selectedRecord.source_text}"
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs text-slate-500">
-                    <div className="flex justify-between">
-                      <span>Jurisdiction:</span>
-                      <strong className="text-slate-700 dark:text-slate-300">{selectedRecord.jurisdiction}</strong>
+                    <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1 bg-slate-50 dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                      <div><strong>Effective Date:</strong> {selectedRecord.effective_date || 'In Force'}</div>
+                      <div><strong>Jurisdiction:</strong> {selectedRecord.state_jurisdiction || 'National'}</div>
+                      {selectedRecord.applicability && (
+                        <div className="text-[11px] pt-1 border-t border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                          <strong>Applicability:</strong> {selectedRecord.applicability}
+                        </div>
+                      )}
                     </div>
-                    {selectedRecord.effective_date && (
-                      <div className="flex justify-between">
-                        <span>Commenced:</span>
-                        <strong className="text-slate-700 dark:text-slate-300">{selectedRecord.effective_date}</strong>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span>Verification:</span>
-                      <strong className="text-emerald-600 dark:text-emerald-400 capitalize">{selectedRecord.verification_status}</strong>
-                    </div>
-                  </div>
 
-                  <div className="pt-2 flex flex-col space-y-2">
-                    {selectedRecord.official_source_url && (
+                    <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+                      {explanation(selectedRecord)}
+                    </p>
+
+                    <div className="pt-2 space-y-2">
                       <a
                         href={selectedRecord.official_source_url}
                         target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center space-x-1.5 w-full py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-xl transition"
+                        rel="noreferrer"
+                        className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-teal-600 dark:border-slate-700 dark:text-slate-200"
                       >
-                        <span>Open India Code Portal</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        {t.officialSource}
                       </a>
-                    )}
+                      <button
+                        onClick={() =>
+                          onAskAboutTopic?.(
+                            `Can you explain ${selectedRecord.act_name} ${selectedRecord.section_number} in simple terms?`
+                          )
+                        }
+                        className="flex w-full items-center justify-center gap-1 rounded-xl bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        {t.readMore}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{t.homeTopicHint}</p>
+                )}
+              </aside>
+            </div>
+          )}
+        </div>
+      )}
 
-                    <button
-                      onClick={() => onAskAboutTopic && onAskAboutTopic(`Can you explain my rights under ${selectedRecord.act_name} (${selectedRecord.section_number}) in simple terms?`)}
-                      className="flex items-center justify-center space-x-1.5 w-full py-2 bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs rounded-xl shadow-xs transition"
+      {/* TAB 2: SOURCE & VERSION REGISTRY */}
+      {activeTab === 'registry' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div>
+              <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <GitBranch className="w-4 h-4 text-teal-600" />
+                Statute Provenance, Version & Effective Date Registry
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Tracks official legislative sources, versions, commencement dates, and historical amendments for all verified Indian statutes.
+              </p>
+            </div>
+            <button
+              onClick={() => setShowUpdateModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700 shadow-sm"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>Record Statute Update</span>
+            </button>
+          </div>
+
+          {registryLoading ? (
+            <div className="flex justify-center py-20 text-teal-600">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              {statutes.map((item) => (
+                <div
+                  key={item.statute_id}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950 px-2 py-0.5 rounded border border-teal-200 dark:border-teal-800">
+                        {item.statute_id}
+                      </span>
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">{item.act_name}</h3>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded font-mono font-bold">
+                        v{item.current_version}
+                      </span>
+                      <span className="inline-flex items-center text-[10px] text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                        <CheckCircle2 className="w-3 h-3 mr-1" />
+                        Verified
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <div>
+                      <span className="text-slate-400 block text-[11px]">Effective Date:</span>
+                      <span className="font-semibold flex items-center gap-1">
+                        <Calendar className="w-3 h-3 text-teal-600" />
+                        {item.effective_date}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[11px]">Jurisdiction:</span>
+                      <span className="font-semibold">{item.state_jurisdiction} ({item.jurisdiction})</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[11px]">Amendments Tracked:</span>
+                      <span className="font-semibold">{item.amendment_count} Gazette Notes</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[11px]">Verified By:</span>
+                      <span className="font-semibold">{item.verified_by}</span>
+                    </div>
+                  </div>
+
+                  {item.repealed_predecessors && (
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
+                      <strong>Replaced / Transitional Note:</strong> {item.repealed_predecessors}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between text-xs pt-1">
+                    <span className="text-[11px] text-slate-400">
+                      Last Verified: {item.last_verified_date}
+                    </span>
+                    <a
+                      href={item.canonical_source_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-teal-600 hover:text-teal-700 font-semibold text-xs"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Ask AI About This Law</span>
+                      <span>{item.official_source_name}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Modal for Recording Statute Update */}
+          {showUpdateModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in">
+              <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <GitBranch className="w-4 h-4 text-teal-600" />
+                    Record Statute Source & Version Update
+                  </h3>
+                  <button onClick={() => setShowUpdateModal(false)} className="text-slate-400 hover:text-slate-600 text-lg font-bold">
+                    ×
+                  </button>
+                </div>
+
+                <form onSubmit={handleUpdateSubmit} className="space-y-3 text-xs">
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Target Statute:
+                    </label>
+                    <select
+                      value={updateForm.statute_id}
+                      onChange={(e) => {
+                        const id = e.target.value;
+                        const match = statutes.find((s) => s.statute_id === id);
+                        setUpdateForm((prev) => ({
+                          ...prev,
+                          statute_id: id,
+                          official_source_url: match?.canonical_source_url || prev.official_source_url
+                        }));
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white p-2 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                    >
+                      {statutes.map((s) => (
+                        <option key={s.statute_id} value={s.statute_id}>
+                          {s.statute_id} — {s.act_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        New Version:
+                      </label>
+                      <input
+                        required
+                        value={updateForm.new_version}
+                        onChange={(e) => setUpdateForm({ ...updateForm, new_version: e.target.value })}
+                        placeholder="e.g. 2024.2 - Amendment"
+                        className="w-full rounded-lg border border-slate-300 bg-white p-2 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Effective Date:
+                      </label>
+                      <input
+                        required
+                        type="date"
+                        value={updateForm.effective_date}
+                        onChange={(e) => setUpdateForm({ ...updateForm, effective_date: e.target.value })}
+                        className="w-full rounded-lg border border-slate-300 bg-white p-2 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Official Source URL:
+                    </label>
+                    <input
+                      required
+                      type="url"
+                      value={updateForm.official_source_url}
+                      onChange={(e) => setUpdateForm({ ...updateForm, official_source_url: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 bg-white p-2 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Amendment Description & Gazette Notification:
+                    </label>
+                    <textarea
+                      required
+                      rows={2}
+                      value={updateForm.amendment_note}
+                      onChange={(e) => setUpdateForm({ ...updateForm, amendment_note: e.target.value })}
+                      placeholder="e.g. S.O. Notification regarding revised pecuniary thresholds."
+                      className="w-full rounded-lg border border-slate-300 bg-white p-2 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+
+                  {updateStatus && (
+                    <p className="text-xs font-semibold text-teal-700 dark:text-teal-300">
+                      {updateStatus}
+                    </p>
+                  )}
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowUpdateModal(false)}
+                      className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-teal-600 px-4 py-2 font-semibold text-white hover:bg-teal-700"
+                    >
+                      Save Version & Reindex
                     </button>
                   </div>
-                </>
-              ) : (
-                <div className="text-center py-12 text-slate-400">
-                  <FileText className="w-10 h-10 mx-auto mb-2 opacity-50" />
-                  <p className="text-xs">Click on any legal record to inspect statutory provisions, verification sources, and full citations.</p>
-                </div>
-              )}
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: BENCHMARK & COMPARISON */}
+      {activeTab === 'benchmark' && (
+        <div className="space-y-4">
+          <div className="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+            <div>
+              <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Scale className="w-4 h-4 text-indigo-600" />
+                Live Retrieval Comparison: TF-IDF vs Multilingual Dense Semantic vs Upgraded Hybrid + Reranker
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Directly compare results from baseline lexical TF-IDF matching against the upgraded hybrid engine.
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                value={compareQuery}
+                onChange={(e) => setCompareQuery(e.target.value)}
+                placeholder="Enter any legal question to compare retrieval engines..."
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+              />
+              <button
+                onClick={handleRunComparison}
+                disabled={comparing}
+                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {comparing ? 'Benchmarking...' : 'Compare Engines'}
+              </button>
             </div>
           </div>
+
+          {compareResult && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Column 1: Baseline TF-IDF */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 space-y-3">
+                  <div className="border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Baseline 1</span>
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">TF-IDF Keyword Only</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {compareResult.tfidf_results.map((r) => (
+                      <div key={r.rank} className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs">
+                        <div className="flex justify-between font-semibold text-slate-800 dark:text-slate-200">
+                          <span>#{r.rank} {r.doc_id}</span>
+                          <span className="font-mono text-slate-500">{r.score.toFixed(3)}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-1">{r.act_name}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Column 2: Dense Semantic */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 space-y-3">
+                  <div className="border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Baseline 2</span>
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">Dense Multilingual Semantic</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {compareResult.semantic_results.map((r) => (
+                      <div key={r.rank} className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs">
+                        <div className="flex justify-between font-semibold text-slate-800 dark:text-slate-200">
+                          <span>#{r.rank} {r.doc_id}</span>
+                          <span className="font-mono text-slate-500">{r.score.toFixed(3)}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-1">{r.act_name}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Column 3: Upgraded Hybrid + Reranker */}
+                <div className="rounded-2xl border border-teal-300 bg-teal-50/40 p-4 dark:border-teal-800 dark:bg-teal-950/20 space-y-3 shadow-sm">
+                  <div className="border-b border-teal-200 dark:border-teal-800 pb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">Recommended</span>
+                    <h3 className="font-bold text-sm text-teal-950 dark:text-teal-100">Hybrid + Domain Reranker</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {compareResult.hybrid_results.map((r) => (
+                      <div key={r.rank} className="p-2.5 rounded-lg bg-white dark:bg-slate-800 text-xs border border-teal-200 dark:border-teal-900">
+                        <div className="flex justify-between font-semibold text-teal-900 dark:text-teal-200">
+                          <span>#{r.rank} {r.doc_id}</span>
+                          <span className="font-mono text-teal-600 dark:text-teal-400 font-bold">{r.score.toFixed(3)}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-0.5 font-medium line-clamp-1">{r.act_name}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                <strong>Architectural Note:</strong> {compareResult.explanation}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

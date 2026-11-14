@@ -1,14 +1,14 @@
 import React from 'react';
 import { Mic, MicOff, Loader2 } from 'lucide-react';
 
-export default function VoiceInputButton({ isStarting, isListening, isTranscribing, isSupported, onToggle, language }) {
+export default function VoiceInputButton({ isStarting, isListening, isTranscribing, isSupported, onToggle, language, t }) {
   if (!isSupported) {
     return (
       <button
         type="button"
         disabled
-        aria-label="Voice input unavailable"
-        title="Voice input is unavailable here. Type your question instead."
+        aria-label={t.voiceUnavailable}
+        title={t.voiceUnavailable}
         className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed opacity-60"
       >
         <MicOff className="w-5 h-5" />
@@ -21,8 +21,8 @@ export default function VoiceInputButton({ isStarting, isListening, isTranscribi
       type="button"
       onClick={onToggle}
       disabled={isStarting || isTranscribing}
-      aria-label={isStarting ? 'Waiting for microphone permission' : isTranscribing ? 'Transcribing voice question' : isListening ? 'Stop recording and transcribe' : 'Start voice recording'}
-      title={isStarting ? 'Waiting for microphone permission…' : isTranscribing ? 'Sending recording to Gemini for transcription…' : isListening ? 'Tap to stop recording and transcribe' : language === 'auto' ? 'Record in English, Hindi, Kannada, or mix English with Hindi or Kannada' : `Record a ${language.toUpperCase()} voice question`}
+      aria-label={isStarting ? t.voiceWait : isTranscribing ? t.voiceTranscribing : isListening ? t.voiceStop : t.voiceStart}
+      title={isStarting ? t.voiceWait : isTranscribing ? t.voiceTranscribing : isListening ? t.voiceStop : t.voiceStart}
       className={`relative p-2.5 rounded-xl transition-all flex items-center justify-center focus:outline-none ${
         isListening
           ? 'bg-red-500 text-white shadow-lg shadow-red-500/30 ring-4 ring-red-200 dark:ring-red-950 animate-pulse'

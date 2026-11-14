@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-11-14 17:51:36",
+  "total_cases": 19,
+  "hybrid_retrieval_p_at_1": 100.0,
+  "tfidf_retrieval_p_at_1": 81.25,
+  "mrr_hybrid": 1.0,
+  "mrr_tfidf": 0.84375,
+  "citation_act_accuracy": 100.0,
+  "citation_section_accuracy": 100.0,
+  "citation_url_verified_rate": 100.0,
+  "no_coverage_detection_rate": 100.0,
+  "unsupported_answers_count": 0,
+  "language_consistency_rate": 100.0,
+  "emergency_accuracy": 100.0,
+  "avg_latency_ms": 12.694609792608963
+}

@@ -14,6 +14,7 @@ export function useSpeechRecognition(language = 'auto') {
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
   const timeoutRef = useRef(null);
+  const recordingStartedAtRef = useRef(0);
 
   const isSupported = typeof window !== 'undefined'
     && typeof MediaRecorder !== 'undefined'
@@ -71,7 +72,14 @@ export function useSpeechRecognition(language = 'auto') {
     try {
       setIsStarting(true);
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: { ideal: 1 },
+          sampleRate: { ideal: 48000 },
+          sampleSize: { ideal: 16 }
+        }
       });
       setIsStarting(false);
       setMicrophonePermission('granted');
@@ -95,9 +103,10 @@ export function useSpeechRecognition(language = 'auto') {
       recorder.onstop = async () => {
         const audioBlob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         chunksRef.current = [];
+        const recordingDuration = Date.now() - recordingStartedAtRef.current;
         setIsListening(false);
         clearRecordingResources();
-        if (!audioBlob.size) {
+        if (!audioBlob.size || recordingDuration < 700) {
           setError('No audio was recorded. Allow microphone access, then try again.');
           return;
         }
@@ -116,6 +125,7 @@ export function useSpeechRecognition(language = 'auto') {
       };
 
       recorder.start(250);
+      recordingStartedAtRef.current = Date.now();
       setIsListening(true);
       // Keep recordings short so questions transcribe quickly and uploads stay small.
       timeoutRef.current = window.setTimeout(() => {

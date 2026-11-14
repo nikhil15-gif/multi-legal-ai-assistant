@@ -1,5 +1,7 @@
 """
 Pydantic schemas and data models for LegalSaathi AI.
+Enhanced with claim-level citations, jurisdiction tracking, temporal validity,
+hybrid retrieval comparison, PII protection, and statutory version registry.
 """
 
 from typing import List, Optional, Dict, Any
@@ -17,6 +19,20 @@ class ChatRequest(BaseModel):
     language: Optional[str] = Field("auto", description="'en', 'hi', 'kn', or 'auto'")
     history: Optional[List[ChatMessage]] = Field(default_factory=list, description="Recent conversation turns")
     auto_detect: Optional[bool] = True
+    jurisdiction_state: Optional[str] = Field("National", description="Indian state or 'National'")
+    incident_date: Optional[str] = Field(None, description="ISO date YYYY-MM-DD or textual date of the incident")
+    retrieval_mode: Optional[str] = Field("hybrid", description="'hybrid', 'tfidf', or 'semantic'")
+
+
+class ClaimCitation(BaseModel):
+    claim_id: int
+    claim_text: str
+    act_name: str
+    section_number: str
+    official_source_url: str
+    effective_date: str
+    applicability: str
+    temporal_status: str = "In Force"
 
 
 class SourceCitation(BaseModel):
@@ -31,6 +47,12 @@ class SourceCitation(BaseModel):
     relevant_text: str
     verification_status: str
     score: Optional[float] = None
+    statute_version: Optional[str] = "2024.1"
+    effective_date: Optional[str] = None
+    applicability: Optional[str] = None
+    temporal_validity: Optional[str] = "Current Law"
+    jurisdiction_match: Optional[str] = "National Applicable"
+    state_jurisdiction: Optional[str] = "National"
 
 
 class EmergencyContact(BaseModel):
@@ -45,11 +67,23 @@ class ChatResponse(BaseModel):
     language: str
     detected_language: str
     sources: List[SourceCitation]
+    claim_citations: List[ClaimCitation] = Field(default_factory=list)
     follow_up_questions: List[str]
     ai_provider: str
     model_used: str
     disclaimer: str
     emergency_contact: Optional[EmergencyContact] = None
+    knowledge_covered: bool = True
+    jurisdiction_state: Optional[str] = "National"
+    incident_date: Optional[str] = None
+    temporal_warning: Optional[str] = None
+    retrieval_mode_used: Optional[str] = "hybrid"
+
+
+class AmendmentRecord(BaseModel):
+    date: str
+    gazette_notification: Optional[str] = None
+    description: str
 
 
 class LegalRecord(BaseModel):
@@ -70,6 +104,12 @@ class LegalRecord(BaseModel):
     last_verified_date: Optional[str] = None
     verification_status: str
     keywords: Optional[List[str]] = []
+    statute_version: Optional[str] = "2024.1"
+    applicability: Optional[str] = None
+    repealed_by_or_replaces: Optional[str] = None
+    amendment_history: Optional[List[Dict[str, str]]] = []
+    state_jurisdiction: Optional[str] = "National"
+    verified_by: Optional[str] = "LegalSaathi Statutory Board"
 
 
 class LegalSearchResponse(BaseModel):
@@ -77,6 +117,25 @@ class LegalSearchResponse(BaseModel):
     total: int
     query: str
     category: Optional[str] = None
+
+
+class RetrievalComparisonResult(BaseModel):
+    approach: str
+    doc_id: str
+    title: str
+    act_name: str
+    section_number: str
+    score: float
+    rank: int
+
+
+class RetrievalComparisonResponse(BaseModel):
+    query: str
+    jurisdiction: str
+    tfidf_results: List[RetrievalComparisonResult]
+    semantic_results: List[RetrievalComparisonResult]
+    hybrid_results: List[RetrievalComparisonResult]
+    explanation: str
 
 
 class DocumentUploadResponse(BaseModel):
@@ -89,12 +148,18 @@ class DocumentUploadResponse(BaseModel):
     ocr_used: bool
     status: str
     message: str
+    pii_redacted: bool = False
+    pii_redacted_count: int = 0
+    pii_types_detected: List[str] = []
+    privacy_notice: str
+    retention_ttl_minutes: int = 60
 
 
 class DocumentAskRequest(BaseModel):
     doc_id: str
     question: str = Field(..., min_length=1)
     language: Optional[str] = "auto"
+    purge_after_answer: Optional[bool] = False
 
 
 class DocumentAskResponse(BaseModel):
@@ -104,20 +169,56 @@ class DocumentAskResponse(BaseModel):
     language: str
     relevant_excerpts: List[str]
     legal_terms_explained: List[Dict[str, str]] = []
+    document_purged: bool = False
 
 
 class DocumentSummarizeRequest(BaseModel):
     doc_id: str
     language: Optional[str] = "en"
+    purge_after_summary: Optional[bool] = False
 
 
 class DocumentSummarizeResponse(BaseModel):
     doc_id: str
     summary: str
     document_nature: str
+    parties_involved: List[str] = []
     key_obligations: List[str]
     potential_risks_or_cautions: List[str]
     language: str
+    document_purged: bool = False
+
+
+class DocumentDeleteResponse(BaseModel):
+    doc_id: str
+    success: bool
+    message: str
+
+
+class StatuteSourceEntry(BaseModel):
+    statute_id: str
+    act_name: str
+    short_title: str
+    canonical_source_url: str
+    official_source_name: str
+    current_version: str
+    effective_date: str
+    last_verified_date: str
+    jurisdiction: str
+    state_jurisdiction: str
+    repealed_predecessors: Optional[str] = None
+    amendment_count: int = 0
+    verification_status: str
+    verified_by: str
+
+
+class StatuteUpdateAuditRequest(BaseModel):
+    statute_id: str
+    new_version: str
+    effective_date: str
+    official_source_url: str
+    amendment_note: str
+    verified_by: str
 
 
 class AIStatusResponse(BaseModel):

@@ -23,15 +23,15 @@ export default function Navbar({
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-900 border-b border-slate-800 text-white shadow-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-amber-200/10 bg-slate-950/95 text-white shadow-lg shadow-slate-950/20 backdrop-blur-xl">
+      <div className="nav-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Brand */}
           <div 
             className="flex items-center space-x-3 cursor-pointer group"
             onClick={() => setCurrentPage('home')}
           >
-            <div className="w-10 h-10 rounded-lg bg-teal-600 flex items-center justify-center text-white shadow-sm group-hover:bg-teal-500 transition-colors">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-slate-950/40 group-hover:from-amber-200 group-hover:to-amber-500 transition-colors">
               <Scale className="w-6 h-6" />
             </div>
             <div>
@@ -56,8 +56,8 @@ export default function Navbar({
                   onClick={() => setCurrentPage(item.id)}
                   className={`flex items-center space-x-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-teal-600/90 text-white shadow-sm'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  ? 'bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-lg shadow-amber-500/10'
+                  : 'text-slate-300 hover:bg-white/10 hover:text-amber-100'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -74,8 +74,8 @@ export default function Navbar({
               <span className={`w-2 h-2 rounded-full ${aiStatus?.is_ready ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
               <span className="text-slate-300">
                 {aiStatus?.is_ready
-                  ? `Ollama: ${String(aiStatus.active_model || 'llama3.1').split(':')[0]}`
-                  : aiStatus?.ollama_reachable ? 'Ollama: model not ready' : 'KB Direct Grounding'}
+                  ? `${t.statusReady}: ${String(aiStatus.active_model || 'llama3.1').split(':')[0]}`
+                  : aiStatus?.ollama_reachable ? t.statusOffline : t.statusFallback}
               </span>
             </div>
 
@@ -86,7 +86,7 @@ export default function Navbar({
                 value={currentLang}
                 onChange={(e) => setCurrentLang(e.target.value)}
                 className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none cursor-pointer pr-1"
-                aria-label="Select Language"
+                aria-label={t.languageSelect}
               >
                 <option value="en" className="bg-slate-900 text-white">English</option>
                 <option value="hi" className="bg-slate-900 text-white">हिन्दी (Hindi)</option>
@@ -98,7 +98,8 @@ export default function Navbar({
             <button
               onClick={toggleTheme}
               className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 focus:outline-none"
-              title="Toggle theme"
+              title={t.themeToggle}
+              aria-label={t.themeToggle}
             >
               {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-slate-300" />}
             </button>

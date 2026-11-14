@@ -1,236 +1,94 @@
 import React from 'react';
-import { 
-  MessageSquare, 
-  FileText, 
-  Mic, 
-  ShieldCheck, 
-  ShoppingBag, 
-  Home, 
-  ShieldAlert, 
-  UserCheck, 
-  Briefcase, 
-  Scale, 
-  Lock, 
-  FileSpreadsheet, 
-  ArrowRight,
-  Sparkles,
-  Globe2
-} from 'lucide-react';
+import { ArrowRight, BookOpen, FileCheck2, FileText, Gavel, Landmark, MessageSquare, Mic, Scale, ShieldCheck, Sparkles } from 'lucide-react';
 import { TRANSLATIONS } from '../services/i18n';
+import ladyJusticeHero from '../assets/lady-justice-hero.png';
+import legalLibraryStillLife from '../assets/legal-library-still-life.png';
 
 export default function HomePage({ onNavigate, currentLang, onStartChatWithPrompt }) {
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
-
   const topics = [
-    {
-      id: 'consumer',
-      title: 'Consumer Rights',
-      icon: ShoppingBag,
-      color: 'text-blue-500 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900',
-      desc: 'Defective products, replacement rights, warranty denial, unfair trade practices, and consumer forum filings.',
-      samplePrompt: 'What can I do if a shopkeeper sells me a defective product and refuses to refund my money?'
-    },
-    {
-      id: 'property',
-      title: 'Land & Property Disputes',
-      icon: Home,
-      color: 'text-amber-500 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900',
-      desc: 'Boundary demarcation, illegal encroachment, Tahsildar survey (Haddubastu), tenant eviction rights.',
-      samplePrompt: 'ಭೂಮಿಯ ಗಡಿ ವಿವಾದವಾದರೆ ನಾನು ಏನು ಮಾಡಬೇಕು?'
-    },
-    {
-      id: 'criminal',
-      title: 'Criminal Law & FIR Procedures',
-      icon: ShieldAlert,
-      color: 'text-red-500 bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900',
-      desc: 'Zero FIR, Section 173 BNSS 2023, arrestee rights, D.K. Basu guidelines, police refusal remedies.',
-      samplePrompt: 'What is a Zero FIR under BNSS 2023 and what rights do I have if police refuse to register my complaint?'
-    },
-    {
-      id: 'women',
-      title: "Women's Legal Protections",
-      icon: UserCheck,
-      color: 'text-purple-500 bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-900',
-      desc: 'Domestic Violence Act (PWDVA 2005), workplace sexual harassment (POSH), maintenance and shared household.',
-      samplePrompt: 'घरेलू हिंसा के खिलाफ एक महिला के क्या कानूनी अधिकार हैं?'
-    },
-    {
-      id: 'labour',
-      title: 'Labour & Employment Rights',
-      icon: Briefcase,
-      color: 'text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900',
-      desc: 'Unpaid salary recovery, Code on Wages 2019, 5-year gratuity eligibility, unlawful termination.',
-      samplePrompt: 'What are my legal remedies if my employer does not pay my salary for two months?'
-    },
-    {
-      id: 'cyber',
-      title: 'Cybercrime Awareness',
-      icon: Lock,
-      color: 'text-cyan-500 bg-cyan-50 dark:bg-cyan-950/40 border-cyan-200 dark:border-cyan-900',
-      desc: 'UPI bank fraud, 1930 portal reporting, online blackmail, identity theft under IT Act 2000.',
-      samplePrompt: 'How can I freeze transferred funds if I am cheated in an online banking or UPI scam?'
-    },
-    {
-      id: 'rights',
-      title: 'Fundamental Rights & Privacy',
-      icon: Scale,
-      color: 'text-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-900',
-      desc: 'Articles 14, 19, 21, Right to Privacy (Puttaswamy case), High Court and Supreme Court writ petitions.',
-      samplePrompt: 'What is Article 21 of the Indian Constitution and how does it protect citizen privacy and liberty?'
-    },
-    {
-      id: 'procedures',
-      title: 'NALSA & RTI Procedures',
-      icon: FileSpreadsheet,
-      color: 'text-teal-500 bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900',
-      desc: 'Free government legal aid (NALSA 15100), Right to Information (RTI Act 2005) 30-day timeline.',
-      samplePrompt: 'Who is eligible for free legal representation under NALSA Section 12 in India?'
-    }
+    { label: t.topicConsumer, prompt: t.promptConsumer },
+    { label: t.topicWork, prompt: t.promptWork },
+    { label: t.topicProperty, prompt: t.promptProperty },
+    { label: t.topicSafety, prompt: t.promptSafety }
   ];
-
-  const recentQuestions = [
-    { text: "What are my rights if my employer does not pay my salary?", lang: "English" },
-    { text: "अगर कोई दुकानदार खराब सामान बेचता है तो मेरे क्या अधिकार हैं?", lang: "हिन्दी" },
-    { text: "ಭೂಮಿಯ ಗಡಿ ವಿವಾದವಾದರೆ ನಾನು ಏನು ಮಾಡಬೇಕು?", lang: "ಕನ್ನಡ" },
-    { text: "Can police arrest a woman after sunset without a magistrate order?", lang: "English" },
-    { text: "ऑनलाइन वित्तीय धोखाधड़ी होने पर 1930 पर शिकायत कैसे दर्ज करें?", lang: "हिन्दी" },
+  const steps = [
+    { icon: MessageSquare, title: t.homeStepAsk, text: t.homeStepAskText, action: () => onNavigate('chat') },
+    { icon: BookOpen, title: t.homeStepExplore, text: t.homeStepExploreText, action: () => onNavigate('knowledge') },
+    { icon: FileText, title: t.homeStepDocument, text: t.homeStepDocumentText, action: () => onNavigate('document') }
   ];
 
   return (
-    <div className="space-y-10 py-6">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-legal-900 text-white p-8 sm:p-12 shadow-xl border border-slate-700/60">
-        <div className="relative z-10 max-w-3xl space-y-5">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-300 text-xs font-semibold tracking-wide">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>AI-POWERED CITIZEN LEGAL EMPOWERMENT</span>
+    <div className="home-page max-w-6xl mx-auto py-7 sm:py-10 space-y-10">
+      <section className="hero-prism relative isolate min-h-[455px] overflow-hidden rounded-[2rem] bg-slate-950 p-7 text-white shadow-2xl shadow-slate-900/20 sm:p-12">
+        <img src={ladyJusticeHero} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-center sm:object-right" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950 via-slate-950/95 to-slate-950/15" />
+        <div className="legal-orbit absolute -left-10 bottom-8 -z-10 h-32 w-32 rounded-full border border-amber-300/25" />
+        <div className="absolute bottom-7 right-7 hidden rounded-2xl border border-amber-200/20 bg-slate-950/45 px-4 py-3 text-xs text-white/80 backdrop-blur-md sm:block"><span className="font-bold text-amber-200">112</span> · {t.footerEmergency}</div>
+        <div className="home-reveal relative max-w-xl">
+          <div className="inline-flex items-center gap-2 rounded-full bg-amber-200/10 px-3 py-1.5 text-xs font-semibold text-amber-100 ring-1 ring-amber-200/30 backdrop-blur-sm">
+            <ShieldCheck className="h-4 w-4" /> {t.homeEyebrow}
           </div>
-
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-            Know Your Rights.<br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 via-cyan-300 to-blue-400">
-              In Simple Language.
-            </span>
-          </h1>
-
-          <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
-            LegalSaathi AI translates complex Indian statutes, court precedents, and procedural codes into 
-            accessible guidance in <strong>English</strong>, <strong>हिन्दी</strong>, and <strong>ಕನ್ನಡ</strong>.
-            Grounded in verified official India Code records with citations.
-          </p>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3 pt-3">
-            <button
-              onClick={() => onNavigate('chat')}
-              className="flex items-center space-x-2 px-6 py-3.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm shadow-lg shadow-teal-500/20 transition-all hover:scale-[1.02]"
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>{t.startChatting}</span>
-              <ArrowRight className="w-4 h-4 ml-1" />
+          <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">{t.homeTitle}</h1>
+          <p className="mt-5 max-w-lg text-sm leading-6 text-slate-200 sm:text-base">{t.homeSubtitle}</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <button onClick={() => onNavigate('chat')} className="hero-cta inline-flex items-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-amber-400/20 transition hover:-translate-y-0.5 hover:bg-amber-200 focus:outline-none focus:ring-4 focus:ring-amber-300/30">
+              <MessageSquare className="h-4 w-4" />{t.startChatting}<ArrowRight className="h-4 w-4" />
             </button>
-
-            <button
-              onClick={() => onNavigate('document')}
-              className="flex items-center space-x-2 px-5 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-semibold text-sm transition"
-            >
-              <FileText className="w-4 h-4 text-teal-400" />
-              <span>{t.uploadDoc}</span>
+            <button onClick={() => onNavigate('document')} className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-slate-500/30">
+              <FileText className="h-4 w-4" />{t.uploadDoc}
             </button>
-
-            <button
-              onClick={() => {
-                onNavigate('chat');
-              }}
-              className="flex items-center space-x-2 px-4 py-3.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-medium transition"
-              title="Speak your question"
-            >
-              <Mic className="w-4 h-4 text-red-400" />
-              <span>Voice Query</span>
-            </button>
-          </div>
-
-          {/* Multilingual Support Badges */}
-          <div className="flex items-center space-x-3 pt-2 text-xs text-slate-400">
-            <Globe2 className="w-4 h-4 text-teal-400" />
-            <span>Supported Languages:</span>
-            <span className="font-semibold text-white bg-slate-800 px-2.5 py-0.5 rounded border border-slate-700">English</span>
-            <span className="font-semibold text-white bg-slate-800 px-2.5 py-0.5 rounded border border-slate-700">हिन्दी</span>
-            <span className="font-semibold text-white bg-slate-800 px-2.5 py-0.5 rounded border border-slate-700">ಕನ್ನಡ</span>
           </div>
         </div>
-
-        {/* Decorative background grid pattern */}
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-10 pointer-events-none bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px]" />
-      </section>
-
-      {/* Legal Topic Cards Grid */}
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{t.categoriesTitle}</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t.categoriesSub}</p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {topics.map((top) => {
-            const Icon = top.icon;
-            return (
-              <div
-                key={top.id}
-                onClick={() => onStartChatWithPrompt(top.samplePrompt)}
-                className="group p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm hover:shadow-md hover:border-teal-500/50 cursor-pointer transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 border ${top.color}`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
-                    {top.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-                    {top.desc}
-                  </p>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-teal-600 dark:text-teal-400">
-                  <span>Explore Topic</span>
-                  <ArrowRight className="w-3.5 h-3.5 transform group-hover:translate-x-1 transition-transform" />
-                </div>
-              </div>
-            );
-          })}
+        <div className="absolute bottom-6 left-7 right-7 hidden grid-cols-4 divide-x divide-white/15 rounded-2xl border border-white/10 bg-slate-950/45 px-3 py-2.5 backdrop-blur-md sm:grid">
+          <LegalMark icon={Landmark} label={t.navExplorer} />
+          <LegalMark icon={Scale} label={t.disclaimerTitle} />
+          <LegalMark icon={Gavel} label={t.navChat} />
+          <LegalMark icon={FileCheck2} label={t.navDocument} />
         </div>
       </section>
 
-      {/* Common Citizen Questions Section */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Sparkles className="w-5 h-5 text-amber-500" />
-            <h3 className="font-bold text-base text-slate-900 dark:text-white">{t.sampleQuestionsTitle}</h3>
-          </div>
-          <span className="text-xs text-slate-400">Click to ask instantly</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {recentQuestions.map((item, idx) => (
-            <div
-              key={idx}
-              onClick={() => onStartChatWithPrompt(item.text)}
-              className="p-3.5 bg-slate-50 dark:bg-slate-800/60 hover:bg-teal-50 dark:hover:bg-teal-950/40 border border-slate-200 dark:border-slate-700/80 rounded-xl cursor-pointer transition flex items-center justify-between group"
-            >
-              <div className="pr-3">
-                <span className="text-[10px] uppercase font-bold text-teal-600 dark:text-teal-400 mr-2 bg-teal-100 dark:bg-teal-950 px-1.5 py-0.5 rounded">
-                  {item.lang}
-                </span>
-                <span className="text-xs font-medium text-slate-700 dark:text-slate-200 group-hover:text-teal-700 dark:group-hover:text-teal-300">
-                  {item.text}
-                </span>
-              </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-teal-600 flex-shrink-0 transform group-hover:translate-x-0.5 transition-transform" />
-            </div>
+      <section className="relative">
+        <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/40"><Sparkles className="h-4 w-4" /></span><h2 className="text-xl font-bold text-slate-900 dark:text-white">{t.homeHow}</h2></div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {steps.map(({ icon: Icon, title, text, action }) => (
+            <button key={title} onClick={action} className="action-tile group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-teal-300 hover:shadow-xl hover:shadow-teal-950/5 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-800 focus:outline-none focus:ring-4 focus:ring-teal-100 dark:focus:ring-teal-950">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-teal-50 to-cyan-100 text-teal-700 dark:from-teal-950/80 dark:to-slate-800 dark:text-teal-300"><Icon className="h-5 w-5" /></span>
+              <h3 className="mt-4 font-bold text-slate-900 dark:text-white">{title}</h3>
+              <p className="mt-1 text-sm leading-5 text-slate-500 dark:text-slate-400">{text}</p>
+            </button>
           ))}
         </div>
       </section>
+
+      <section className="legal-library-card overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="grid md:grid-cols-[0.95fr_1.05fr]">
+          <div className="relative min-h-[250px] overflow-hidden bg-slate-950"><img src={legalLibraryStillLife} alt="" className="h-full w-full object-cover object-right" /><div className="absolute inset-0 bg-gradient-to-r from-slate-950/10 to-transparent" /></div>
+          <div className="p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold text-slate-900 dark:text-white">{t.homeTopics}</h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t.homeTopicHint}</p>
+          </div>
+          <button onClick={() => onNavigate('knowledge')} className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-300"><BookOpen className="h-4 w-4" />{t.homeExplore}</button>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {topics.map(({ label, prompt }) => (
+            <button key={label} onClick={() => onStartChatWithPrompt(prompt)} className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-700 dark:hover:bg-teal-950/40">
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-5 flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"><Mic className="h-4 w-4 text-teal-600" />{t.homeVoice}: {t.voiceReady}</div>
+          </div>
+        </div>
+      </section>
+
+      <div className="flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400"><Scale className="h-4 w-4 text-teal-600" />{t.disclaimerTitle}</div>
     </div>
   );
+}
+
+function LegalMark({ icon: Icon, label }) {
+  return <div className="legal-mark flex items-center justify-center gap-2 px-3 text-[11px] font-semibold text-slate-100"><Icon className="h-4 w-4 text-amber-300" /><span className="truncate">{label}</span></div>;
 }

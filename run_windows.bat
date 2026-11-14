@@ -36,7 +36,7 @@ echo.
 echo ----------------------------------------------------------
 echo Launching Backend Server on http://localhost:8000 ...
 echo ----------------------------------------------------------
-start "LegalSaathi AI - Backend Server" cmd /k "cd /d "%~dp0backend" && if not exist venv (python -m venv venv) && call venv\Scripts\activate && pip install -r requirements.txt && python app\main.py"
+start "LegalSaathi AI - Backend Server" cmd /k "cd /d "%~dp0backend" && if not exist venv (python -m venv venv) && call venv\Scripts\activate && pip install -r requirements.txt && python -m app.main"
 
 echo.
 echo ----------------------------------------------------------

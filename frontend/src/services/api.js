@@ -1,14 +1,33 @@
 /**
  * API Service for communicating with LegalSaathi AI backend.
+ * Enhanced with state jurisdiction tracking, incident date temporal alignment,
+ * PII redaction controls, statute version registry, and retrieval engine comparison.
  */
 
 const API_BASE = '/api';
 
-export async function sendChatMessage(query, language = 'auto', history = []) {
+export async function sendChatMessage(
+  query,
+  language = 'auto',
+  history = [],
+  jurisdictionState = 'National',
+  incidentDate = null,
+  retrievalMode = 'hybrid'
+) {
+  const payload = {
+    query,
+    language,
+    history,
+    auto_detect: language === 'auto',
+    jurisdiction_state: jurisdictionState || 'National',
+    incident_date: incidentDate || null,
+    retrieval_mode: retrievalMode || 'hybrid'
+  };
+
   const response = await fetch(`${API_BASE}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, language, history, auto_detect: language === 'auto' })
+    body: JSON.stringify(payload)
   });
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -95,13 +114,41 @@ export async function fetchLegalCategories() {
   return response.json();
 }
 
-export async function searchLegalKnowledge(query = '', category = '') {
+export async function searchLegalKnowledge(query = '', category = '', jurisdiction = 'National') {
   const params = new URLSearchParams();
   if (query) params.append('q', query);
   if (category) params.append('category', category);
+  if (jurisdiction) params.append('jurisdiction', jurisdiction);
   const response = await fetch(`${API_BASE}/legal/search?${params.toString()}`);
   if (!response.ok) throw new Error('Legal search failed');
   return response.json();
+}
+
+export async function compareRetrieval(query, jurisdiction = 'National', incidentDate = null) {
+  const params = new URLSearchParams();
+  params.append('q', query);
+  if (jurisdiction) params.append('jurisdiction', jurisdiction);
+  if (incidentDate) params.append('incident_date', incidentDate);
+  const response = await fetch(`${API_BASE}/legal/retrieval/compare?${params.toString()}`);
+  if (!response.ok) throw new Error('Retrieval comparison failed');
+  return response.json();
+}
+
+export async function fetchStatuteRegistry() {
+  const response = await fetch(`${API_BASE}/legal/sources/registry`);
+  if (!response.ok) throw new Error('Failed to fetch statute sources registry');
+  return response.json();
+}
+
+export async function updateStatuteSource(payload) {
+  const response = await fetch(`${API_BASE}/legal/sources/update`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || 'Failed to update statute source');
+  return data;
 }
 
 export async function fetchLegalProvision(documentId) {
@@ -116,9 +163,11 @@ export async function fetchEmergencyContacts() {
   return response.json();
 }
 
-export async function uploadDocument(file) {
+export async function uploadDocument(file, redactPii = true) {
   const formData = new FormData();
   formData.append('file', file);
+  formData.append('redact_pii', redactPii.toString());
+
   const response = await fetch(`${API_BASE}/documents/upload`, {
     method: 'POST',
     body: formData
@@ -130,11 +179,16 @@ export async function uploadDocument(file) {
   return response.json();
 }
 
-export async function askDocument(docId, question, language = 'auto') {
+export async function askDocument(docId, question, language = 'auto', purgeAfter = false) {
   const response = await fetch(`${API_BASE}/documents/ask`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ doc_id: docId, question, language })
+    body: JSON.stringify({
+      doc_id: docId,
+      question,
+      language,
+      purge_after_answer: purgeAfter
+    })
   });
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -143,11 +197,15 @@ export async function askDocument(docId, question, language = 'auto') {
   return response.json();
 }
 
-export async function summarizeDocument(docId, language = 'en') {
+export async function summarizeDocument(docId, language = 'en', purgeAfter = false) {
   const response = await fetch(`${API_BASE}/documents/summarize`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ doc_id: docId, language })
+    body: JSON.stringify({
+      doc_id: docId,
+      language,
+      purge_after_summary: purgeAfter
+    })
   });
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));

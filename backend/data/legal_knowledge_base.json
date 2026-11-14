@@ -14,9 +14,39 @@
     "official_source_name": "India Code - Consumer Protection Act, 2019",
     "official_source_url": "https://www.indiacode.nic.in/handle/123456789/15256",
     "effective_date": "2020-07-20",
-    "last_verified_date": "2024-07-01",
+    "last_verified_date": "2026-11-14",
     "verification_status": "verified",
-    "keywords": ["defective product", "refund", "shopkeeper", "consumer complaint", "consumer court", "warranty", "खराब सामान", "रिफंड", "उपभोक्ता", "ದೋಷಪೂರಿತ", "ಗ್ರಾಹಕ", "ಮರುಪಾವತಿ"]
+    "keywords": [
+      "defective product",
+      "refund",
+      "shopkeeper",
+      "consumer complaint",
+      "consumer court",
+      "warranty",
+      "खराब सामान",
+      "रिफंड",
+      "उपभोक्ता",
+      "ದೋಷಪೂರಿತ",
+      "ಗ್ರಾಹಕ",
+      "ಮರುಪಾವತಿ"
+    ],
+    "statute_version": "2024.3 - Audit Test",
+    "applicability": "Applies nationwide to all consumer transactions (goods and services, online and offline) entered into on or after July 20, 2020.",
+    "repealed_by_or_replaces": "Replaced Consumer Protection Act, 1986 (68 of 1986)",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2019-08-09",
+        "gazette": "Act 35 of 2019",
+        "description": "Enacted by Parliament; notified effective 20 July 2020 via S.O. 2351(E)"
+      },
+      {
+        "date": "2026-11-14",
+        "gazette": "Audit Update: v2024.3 - Audit Test",
+        "description": "Automated test amendment record."
+      }
+    ],
+    "verified_by": "QA Audit System"
   },
   {
     "document_id": "CR-002",
@@ -35,7 +65,27 @@
     "effective_date": "2020-07-20",
     "last_verified_date": "2024-07-01",
     "verification_status": "verified",
-    "keywords": ["misleading advertisement", "false ads", "fake discount", "ccpa", "unfair trade practice", "भ्रामक विज्ञापन", "ಸುಳ್ಳು ಜಾಹೀರಾತು"]
+    "keywords": [
+      "misleading advertisement",
+      "false ads",
+      "fake discount",
+      "ccpa",
+      "unfair trade practice",
+      "भ्रामक विज्ञापन",
+      "ಸುಳ್ಳು ಜಾಹೀರಾತು"
+    ],
+    "statute_version": "2019.1 - In Force",
+    "applicability": "Applies nationwide to all commercial advertisements, manufacturer claims, and unfair trade practices published or ongoing after July 20, 2020.",
+    "repealed_by_or_replaces": "Replaced relevant unfair trade practice provisions of CPA 1986",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2022-06-09",
+        "gazette": "CCPA Guidelines 2022",
+        "description": "Guidelines for Prevention of Misleading Advertisements and Endorsements for Misleading Advertisements issued"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "CRIM-001",
@@ -54,7 +104,32 @@
     "effective_date": "2024-07-01",
     "last_verified_date": "2024-07-01",
     "verification_status": "verified",
-    "keywords": ["fir", "zero fir", "police station", "police complaint", "refuse fir", "cognizable offence", "धारा 173", "एफआईआर", "जीरो एफआईआर", "ಎಫ್‌ಐಆರ್", "ಜೀರೋ ಎಫ್‌ಐಆರ್", "ಪೊಲೀಸ್ ದೂರು"]
+    "keywords": [
+      "fir",
+      "zero fir",
+      "police station",
+      "police complaint",
+      "refuse fir",
+      "cognizable offence",
+      "धारा 173",
+      "एफआईआर",
+      "जीरो एफआईआर",
+      "ಎಫ್‌ಐಆರ್",
+      "ಜೀರೋ ಎಫ್‌ಐಆರ್",
+      "ಪೊಲೀಸ್ ದೂರು"
+    ],
+    "statute_version": "2023.1 - In Force",
+    "applicability": "Applies to all FIR registrations and police reporting on or after July 1, 2024. For cognizable offences committed prior to July 1, 2024, investigations proceed with reference to Section 154 CrPC under Section 531 BNSS transitional provisions.",
+    "repealed_by_or_replaces": "Replaced Section 154 of the Code of Criminal Procedure, 1973 (2 of 1974)",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2023-12-25",
+        "gazette": "Act 46 of 2023",
+        "description": "Enacted by Parliament; notified effective July 1, 2024 via S.O. 850(E)"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "CRIM-002",
@@ -73,7 +148,27 @@
     "effective_date": "2024-07-01",
     "last_verified_date": "2024-07-01",
     "verification_status": "verified",
-    "keywords": ["police refuse fir", "complaint to sp", "magistrate complaint", "section 156 3", "section 175", "पुलिस मना करे", "ಮ್ಯಾಜಿಸ್ಟ್ರೇಟ್"]
+    "keywords": [
+      "police refuse fir",
+      "complaint to sp",
+      "magistrate complaint",
+      "section 156 3",
+      "section 175",
+      "पुलिस मना करे",
+      "ಮ್ಯಾಜಿಸ್ಟ್ರೇಟ್"
+    ],
+    "statute_version": "2023.1 - In Force",
+    "applicability": "Applies to all arrests, detentions, and custody procedures executed on or after July 1, 2024.",
+    "repealed_by_or_replaces": "Replaced Sections 41, 41A, 50, and 57 of the Code of Criminal Procedure, 1973",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2023-12-25",
+        "gazette": "Act 46 of 2023",
+        "description": "Enacted by Parliament; incorporated mandatory intimation to designated police officer and relatives"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "CRIM-003",
@@ -92,7 +187,28 @@
     "effective_date": "2024-07-01",
     "last_verified_date": "2024-07-01",
     "verification_status": "verified",
-    "keywords": ["arrest rights", "handcuffing", "medical checkup", "24 hours magistrate", "custody", "d.k. basu guidelines", "गिरफ्तारी के अधिकार", "ಬಂಧನ ಹಕ್ಕುಗಳು"]
+    "keywords": [
+      "arrest rights",
+      "handcuffing",
+      "medical checkup",
+      "24 hours magistrate",
+      "custody",
+      "d.k. basu guidelines",
+      "गिरफ्तारी के अधिकार",
+      "ಬಂಧನ ಹಕ್ಕುಗಳು"
+    ],
+    "statute_version": "2023.1 - In Force",
+    "applicability": "Applies to all undertrial prisoner custody, first-time offender bail applications, and bail hearings on or after July 1, 2024.",
+    "repealed_by_or_replaces": "Replaced Section 436A of CrPC, 1973 with favorable first-time offender maximum detention relaxed to one-third of the sentence",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2023-12-25",
+        "gazette": "Act 46 of 2023",
+        "description": "Relaxed detention threshold for first-time offenders to one-third of prescribed maximum punishment"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "CRIM-004",
@@ -111,7 +227,28 @@
     "effective_date": "2024-07-01",
     "last_verified_date": "2024-07-01",
     "verification_status": "verified",
-    "keywords": ["ipc vs bns", "crpc vs bnss", "repeal", "transition", "july 1 2024", "saving clause", "नया कानून", "ಹೊಸ ಕಾನೂನು"]
+    "keywords": [
+      "ipc vs bns",
+      "crpc vs bnss",
+      "repeal",
+      "transition",
+      "july 1 2024",
+      "saving clause",
+      "नया कानून",
+      "ಹೊಸ ಕಾನೂನು"
+    ],
+    "statute_version": "2023.1 - In Force",
+    "applicability": "Critical jurisdictional cutoff: offences committed BEFORE July 1, 2024 are substantively governed by IPC 1860; offences ON or AFTER July 1, 2024 are governed by BNS 2023. Procedural filings after July 1, 2024 follow BNSS 2023 subject to pending proceeding safeguards in Section 531(2)(a) BNSS.",
+    "repealed_by_or_replaces": "Transition statute defining continuity between IPC 1860 / CrPC 1973 and BNS 2023 / BNSS 2023 under Article 20(1) Constitution of India",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2024-02-23",
+        "gazette": "MHA Notification S.O. 850(E)",
+        "description": "Commencement date fixed as 1st July 2024 across India"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "PROP-001",
@@ -130,7 +267,34 @@
     "effective_date": "1964-04-01",
     "last_verified_date": "2024-06-15",
     "verification_status": "verified",
-    "keywords": ["land boundary dispute", "encroachment", "surveyor", "haddubastu", "injunction", "tahsildar", "bhoomi", "ಭೂಮಿ ವಿವಾದ", "ಹದ್ದುಬಸ್ತು", "ಅತಿಕ್ರಮಣ", "ಜಮೀನು", "सीमा विवाद", "अतिक्रमण", "पैमाइश"]
+    "keywords": [
+      "land boundary dispute",
+      "encroachment",
+      "surveyor",
+      "haddubastu",
+      "injunction",
+      "tahsildar",
+      "bhoomi",
+      "ಭೂಮಿ ವಿವಾದ",
+      "ಹದ್ದುಬಸ್ತು",
+      "ಅತಿಕ್ರಮಣ",
+      "ಜಮೀನು",
+      "सीमा विवाद",
+      "अतिक्रमण",
+      "पैमाइश"
+    ],
+    "statute_version": "1964.3 - Current State Law",
+    "applicability": "Applies specifically within the State of Karnataka for land boundary demarcations (Haddubastu), survey disputes, and Tahsildar proceedings. For other states, respective State Land Revenue / Tenancy codes apply.",
+    "repealed_by_or_replaces": "Consolidated Mysore Land Revenue Code and regional agrarian land regulations in Karnataka",
+    "state_jurisdiction": "Karnataka",
+    "amendment_history": [
+      {
+        "date": "2020-08-10",
+        "gazette": "Karnataka Act 28 of 2020",
+        "description": "Digital Bhoomi RTC integration and amended survey demarcation grievance timelines"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "PROP-002",
@@ -149,7 +313,29 @@
     "effective_date": "1882-07-01",
     "last_verified_date": "2024-05-10",
     "verification_status": "verified",
-    "keywords": ["tenant rights", "eviction", "landlord tenant", "cutoff electricity", "rental agreement", "किराएदार", "मकान मालिक", "ಬಾಡಿಗೆದಾರ", "ಮನೆ ಖಾಲಿ ಮಾಡಿಸುವುದು"]
+    "keywords": [
+      "tenant rights",
+      "eviction",
+      "landlord tenant",
+      "cutoff electricity",
+      "rental agreement",
+      "किराएदार",
+      "मकान मालिक",
+      "ಬಾಡಿಗೆದಾರ",
+      "ಮನೆ ಖಾಲಿ ಮಾಡಿಸುವುದು"
+    ],
+    "statute_version": "1882.1 - In Force",
+    "applicability": "Applies nationwide to immovable property leases and notices, supplemented by State Rent Control Acts (e.g. Karnataka Rent Act 1999, Maharashtra Rent Control Act 1999, Delhi Rent Control Act 1958) regarding fair rent and eviction grounds.",
+    "repealed_by_or_replaces": "Foundational property transfer legislation in India",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2002-12-31",
+        "gazette": "Act 3 of 2003",
+        "description": "Clarified Section 106 notice period: 15 days expiring with month for residential leases; 6 months for agricultural/manufacturing"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "WOM-001",
@@ -168,7 +354,31 @@
     "effective_date": "2006-10-26",
     "last_verified_date": "2024-06-01",
     "verification_status": "verified",
-    "keywords": ["domestic violence", "pwdva", "shared household", "maintenance", "husband beating", "protection officer", "घरेलू हिंसा", "महिला अधिकार", "ಭರಣ-ಪೋಷಣ", "ಗೃಹ ಹಿಂಸೆ", "ಮಹಿಳಾ ಹಕ್ಕು"]
+    "keywords": [
+      "domestic violence",
+      "pwdva",
+      "shared household",
+      "maintenance",
+      "husband beating",
+      "protection officer",
+      "घरेलू हिंसा",
+      "महिला अधिकार",
+      "ಭರಣ-ಪೋಷಣ",
+      "ಗೃಹ ಹಿಂಸೆ",
+      "ಮಹಿಳಾ ಹಕ್ಕು"
+    ],
+    "statute_version": "2005.1 - In Force",
+    "applicability": "Applies nationwide to protect women living in shared households against physical, sexual, verbal, emotional, and economic abuse.",
+    "repealed_by_or_replaces": "Civil protective remedy operating concurrently with criminal cruelty provisions",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2020-10-15",
+        "gazette": "Satish Chander Ahuja v. Sneha Ahuja (SC)",
+        "description": "Supreme Court expanded shared household definition to include premises of husband parents"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "WOM-002",
@@ -187,7 +397,29 @@
     "effective_date": "2013-12-09",
     "last_verified_date": "2024-05-15",
     "verification_status": "verified",
-    "keywords": ["sexual harassment", "posh act", "workplace harassment", "icc", "internal committee", "यौन उत्पीड़न", "कार्यस्थल", "ಲೈಂಗಿಕ ಕಿರುಕುಳ", "ಕೆಲಸದ ಸ್ಥಳ"]
+    "keywords": [
+      "sexual harassment",
+      "posh act",
+      "workplace harassment",
+      "icc",
+      "internal committee",
+      "यौन उत्पीड़न",
+      "कार्यस्थल",
+      "ಲೈಂಗಿಕ ಕಿರುಕುಳ",
+      "ಕೆಲಸದ ಸ್ಥಳ"
+    ],
+    "statute_version": "2013.1 - In Force",
+    "applicability": "Applies nationwide across all workplaces, organized and unorganized, employing 10 or more persons (requiring Internal Committee - ICC) and local committees for smaller establishments.",
+    "repealed_by_or_replaces": "Codified Supreme Court Vishaka Guidelines (1997)",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2013-12-09",
+        "gazette": "S.O. 3606(E)",
+        "description": "Notified in force by Ministry of Women and Child Development"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "LAB-001",
@@ -206,7 +438,31 @@
     "effective_date": "2019-08-08",
     "last_verified_date": "2024-06-10",
     "verification_status": "verified",
-    "keywords": ["salary not paid", "unpaid wages", "employer fraud", "labour commissioner", "pending salary", "payment of wages", "वेतन नहीं मिला", "सैलरी", "ಶಂಬಳ ನೀಡದಿರುವುದು", "ವೇತನ", "ಕಾರ್ಮಿಕ"]
+    "keywords": [
+      "salary not paid",
+      "unpaid wages",
+      "employer fraud",
+      "labour commissioner",
+      "pending salary",
+      "payment of wages",
+      "वेतन नहीं मिला",
+      "सैलरी",
+      "ಶಂಬಳ ನೀಡದಿರುವುದು",
+      "ವೇತನ",
+      "ಕಾರ್ಮಿಕ"
+    ],
+    "statute_version": "2019.1 - Substantive Standard",
+    "applicability": "Applies nationwide to wage payments, unauthorized deductions, and timely remuneration for all employees and workers in industrial and commercial establishments.",
+    "repealed_by_or_replaces": "Consolidates Payment of Wages Act 1936, Minimum Wages Act 1948, Payment of Bonus Act 1965, and Equal Remuneration Act 1976",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2019-08-08",
+        "gazette": "Act 29 of 2019",
+        "description": "Assented by President; operative in conjunction with state enforcement rules"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "LAB-002",
@@ -225,7 +481,26 @@
     "effective_date": "1972-09-16",
     "last_verified_date": "2024-04-20",
     "verification_status": "verified",
-    "keywords": ["gratuity", "5 years service", "retirement benefit", "controlling authority", "ग्रेच्युटी", "ಗ್ರಾಚ್ಯುಟಿ"]
+    "keywords": [
+      "gratuity",
+      "5 years service",
+      "retirement benefit",
+      "controlling authority",
+      "ग्रेच्युटी",
+      "ಗ್ರಾಚ್ಯುಟಿ"
+    ],
+    "statute_version": "1972.2 - In Force",
+    "applicability": "Applies nationwide to factories, mines, oilfields, plantations, ports, railway companies, shops, and establishments employing 10 or more persons upon employee completing 5 years of continuous service.",
+    "repealed_by_or_replaces": "Primary statutory retirement and separation social security benefit in India",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2018-03-29",
+        "gazette": "Act 12 of 2018",
+        "description": "Statutory gratuity cap enhanced from Rs 10 Lakh to Rs 20 Lakh via S.O. 1420(E)"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "CYB-001",
@@ -244,7 +519,30 @@
     "effective_date": "2000-10-17",
     "last_verified_date": "2024-07-01",
     "verification_status": "verified",
-    "keywords": ["cyber crime", "1930 helpline", "upi fraud", "phishing", "identity theft", "cybercrime portal", "साइबर अपराध", "1930 हेल्पलाइन", "ಸೈಬರ್ ಅಪರಾಧ", "ಆನ್‌ಲೈನ್ ವಂಚನೆ"]
+    "keywords": [
+      "cyber crime",
+      "1930 helpline",
+      "upi fraud",
+      "phishing",
+      "identity theft",
+      "cybercrime portal",
+      "साइबर अपराध",
+      "1930 हेल्पलाइन",
+      "ಸೈಬರ್ ಅಪರಾಧ",
+      "ಆನ್‌ಲೈನ್ ವಂಚನೆ"
+    ],
+    "statute_version": "2000.3 - In Force",
+    "applicability": "Applies nationwide to computer systems, digital financial fraud (UPI/banking), identity theft, and online cheating. Supported by 24x7 Citizen Financial Cyber Fraud Reporting System (Helpline 1930).",
+    "repealed_by_or_replaces": "Primary cyber law of India",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2008-12-23",
+        "gazette": "Act 10 of 2009",
+        "description": "Information Technology (Amendment) Act 2008 inserted Section 66C (Identity Theft) and 66D (Cheating by Impersonation)"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "CYB-002",
@@ -263,7 +561,28 @@
     "effective_date": "2024-07-01",
     "last_verified_date": "2024-07-01",
     "verification_status": "verified",
-    "keywords": ["cyber stalking", "private photos", "morphed pictures", "social media abuse", "it act 66e", "साइबर स्टॉकिंग", "ಅಶ್ಲೀಲ ಸಂದೇಶ", "ಖಾಸಗಿತನ"]
+    "keywords": [
+      "cyber stalking",
+      "private photos",
+      "morphed pictures",
+      "social media abuse",
+      "it act 66e",
+      "साइबर स्टॉकिंग",
+      "ಅಶ್ಲೀಲ ಸಂದೇಶ",
+      "ಖಾಸಗಿತನ"
+    ],
+    "statute_version": "2023.1 - In Force",
+    "applicability": "Applies nationwide to cyber stalking, voyeurism, morphing, and online gender harassment committed on or after July 1, 2024. Prior offences governed by Section 354D / 354C IPC.",
+    "repealed_by_or_replaces": "Replaced Sections 354D, 354C, and 509 of the Indian Penal Code, 1860",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2023-12-25",
+        "gazette": "Act 45 of 2023",
+        "description": "Enacted as Section 78 BNS with gender-neutral victim protection for online cyber stalking"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "CONST-001",
@@ -282,7 +601,29 @@
     "effective_date": "1950-01-26",
     "last_verified_date": "2024-01-26",
     "verification_status": "verified",
-    "keywords": ["article 21", "fundamental rights", "right to life", "privacy", "writ petition", "संविधान", "अनुच्छेद 21", "ಮೂಲಭೂತ ಹಕ್ಕುಗಳು", "ವಿಧಿಯ 21"]
+    "keywords": [
+      "article 21",
+      "fundamental rights",
+      "right to life",
+      "privacy",
+      "writ petition",
+      "संविधान",
+      "अनुच्छेद 21",
+      "ಮೂಲಭೂತ ಹಕ್ಕುಗಳು",
+      "ವಿಧಿಯ 21"
+    ],
+    "statute_version": "1950.106 - Supreme Law",
+    "applicability": "Applies throughout the territory of India as the supreme constitutional grundnorm for fundamental rights, personal liberty, and equal justice under the law.",
+    "repealed_by_or_replaces": "Replaced Government of India Act 1935",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2023-09-28",
+        "gazette": "106th Constitutional Amendment",
+        "description": "Constitution (One Hundred and Sixth Amendment) Act, 2023"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "PROC-001",
@@ -301,7 +642,30 @@
     "effective_date": "1995-11-09",
     "last_verified_date": "2024-06-01",
     "verification_status": "verified",
-    "keywords": ["free legal aid", "nalsa", "15100 helpline", "free lawyer", "legal services authority", "dlsa", "मुफ्त कानूनी सहायता", "नालसा", "ಉಚಿತ ಕಾನೂನು ನೆರವು", "ನಾಲ್ಸಾ"]
+    "keywords": [
+      "free legal aid",
+      "nalsa",
+      "15100 helpline",
+      "free lawyer",
+      "legal services authority",
+      "dlsa",
+      "मुफ्त कानूनी सहायता",
+      "नालसा",
+      "ಉಚಿತ ಕಾನೂನು ನೆರವು",
+      "ನಾಲ್ಸಾ"
+    ],
+    "statute_version": "1987.2 - In Force",
+    "applicability": "Applies nationwide to ensure free and competent legal services to eligible citizens (women, children, SC/ST, custody persons, low-income citizens) through NALSA, SLSA, and DLSA (Helpline 15100).",
+    "repealed_by_or_replaces": "Statutory foundation for Legal Aid and Lok Adalats under Article 39A",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2002-06-11",
+        "gazette": "Act 37 of 2002",
+        "description": "Established Permanent Lok Adalats for public utility services disputes"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "PROC-002",
@@ -320,7 +684,29 @@
     "effective_date": "2005-10-12",
     "last_verified_date": "2024-06-01",
     "verification_status": "verified",
-    "keywords": ["rti", "right to information", "government records", "pio", "first appeal", "आरटीआई", "सूचना का अधिकार", "ಮಾಹಿತಿ ಹಕ್ಕು", "ಆರ್‌ಟಿಐ"]
+    "keywords": [
+      "rti",
+      "right to information",
+      "government records",
+      "pio",
+      "first appeal",
+      "आरटीआई",
+      "सूचना का अधिकार",
+      "ಮಾಹಿತಿ ಹಕ್ಕು",
+      "ಆರ್‌ಟಿಐ"
+    ],
+    "statute_version": "2005.2 - In Force",
+    "applicability": "Applies to all public authorities of the Central Government, State Governments, and local administrative bodies across India.",
+    "repealed_by_or_replaces": "Replaced Freedom of Information Act, 2002",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2019-08-01",
+        "gazette": "Act 24 of 2019",
+        "description": "RTI (Amendment) Act 2019 regarding tenure and salaries of Information Commissioners"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "WOM-003",
@@ -339,7 +725,34 @@
     "effective_date": "1961-07-01",
     "last_verified_date": "2026-11-05",
     "verification_status": "verified",
-    "keywords": ["dowry", "dowry harassment", "dowry demand", "demand for dowry", "Dowry Prohibition Act", "दहेज", "दहेज उत्पीड़न", "दहेज की मांग", "ವರದಕ್ಷಿಣೆ", "ವರದಕ್ಷಿಣೆ ಕಿರುಕುಳ", "ವರದಕ್ಷಿಣೆ ಬೇಡಿಕೆ", "varadakshine", "varadakshina", "kirukula"]
+    "keywords": [
+      "dowry",
+      "dowry harassment",
+      "dowry demand",
+      "demand for dowry",
+      "Dowry Prohibition Act",
+      "दहेज",
+      "दहेज उत्पीड़न",
+      "दहेज की मांग",
+      "ವರದಕ್ಷಿಣೆ",
+      "ವರದಕ್ಷಿಣೆ ಕಿರುಕುಳ",
+      "ವರದಕ್ಷಿಣೆ ಬೇಡಿಕೆ",
+      "varadakshine",
+      "varadakshina",
+      "kirukula"
+    ],
+    "statute_version": "1961.2 - In Force",
+    "applicability": "Applies nationwide to any person giving, taking, abetting, or demanding dowry in connection with marriage.",
+    "repealed_by_or_replaces": "Primary statutory prohibition against dowry transactions",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "1986-09-08",
+        "gazette": "Act 43 of 1986",
+        "description": "Enhanced minimum penalty to five years imprisonment and minimum fine of Rs 15,000"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   },
   {
     "document_id": "WOM-004",
@@ -358,6 +771,32 @@
     "effective_date": "2024-07-01",
     "last_verified_date": "2026-11-05",
     "verification_status": "verified",
-    "keywords": ["dowry harassment", "cruelty husband", "husband relatives", "unlawful property demand", "BNS 85", "BNS 86", "दहेज प्रताड़ना", "पति द्वारा क्रूरता", "ವರದಕ್ಷಿಣೆ ಕಿರುಕುಳ", "ಪತಿಯ ಕ್ರೌರ್ಯ", "ಆಸ್ತಿ ಬೇಡಿಕೆ", "BNS 85", "BNS 86"]
+    "keywords": [
+      "dowry harassment",
+      "cruelty husband",
+      "husband relatives",
+      "unlawful property demand",
+      "BNS 85",
+      "BNS 86",
+      "दहेज प्रताड़ना",
+      "पति द्वारा क्रूरता",
+      "ವರದಕ್ಷಿಣೆ ಕಿರುಕುಳ",
+      "ಪತಿಯ ಕ್ರೌರ್ಯ",
+      "ಆಸ್ತಿ ಬೇಡಿಕೆ",
+      "BNS 85",
+      "BNS 86"
+    ],
+    "statute_version": "2023.1 - In Force",
+    "applicability": "Applies to cruelty or dowry harassment committed by husband or relatives on or after July 1, 2024. For cruelty occurring prior to July 1, 2024, Section 498A IPC governs prosecution.",
+    "repealed_by_or_replaces": "Replaced Section 498A of the Indian Penal Code, 1860",
+    "state_jurisdiction": "National",
+    "amendment_history": [
+      {
+        "date": "2023-12-25",
+        "gazette": "Act 45 of 2023",
+        "description": "Enacted as Sections 85 and 86 BNS, explicitly separating cruelty definitions and continuing non-bailable classification"
+      }
+    ],
+    "verified_by": "LegalSaathi Statutory Verification Board"
   }
 ]

@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Scale, Copy, Check, Sparkles, BookOpen, AlertCircle, Volume2, VolumeX } from 'lucide-react';
+import { Scale, Copy, Check, Sparkles, BookOpen, AlertCircle, Volume2, VolumeX, ShieldAlert, FileText, ExternalLink, Calendar, MapPin } from 'lucide-react';
 import SourceCard from './SourceCard';
 import MarkdownContent from './MarkdownContent';
 import { synthesizeSpeech } from '../services/api';
+import { TRANSLATIONS } from '../services/i18n';
 
-export default function ChatMessage({ message, onSelectFollowUp }) {
+export default function ChatMessage({ message, onSelectFollowUp, currentLang }) {
   const isUser = message.role === 'user';
+  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
   const [copied, setCopied] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechPlaybackError, setSpeechPlaybackError] = useState('');
@@ -15,7 +17,7 @@ export default function ChatMessage({ message, onSelectFollowUp }) {
   const activeAudioUrlRef = useRef(null);
   const speechRequestRef = useRef(0);
   const modelLabel = /knowledge base fallback|grounded-kb-synthesizer/i.test(message.modelUsed || '')
-    ? 'Verified legal knowledge base'
+    ? t.statusFallback
     : message.modelUsed;
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function ChatMessage({ message, onSelectFollowUp }) {
         clearAudio();
         setIsSpeaking(false);
         setIsPreparingSpeech(false);
-        setSpeechPlaybackError('The generated voice could not play. Check your device sound, then tap Listen to retry.');
+        setSpeechPlaybackError(t.playbackError);
       };
       await audio.play();
       if (speechRequestRef.current === requestId) {
@@ -83,7 +85,7 @@ export default function ChatMessage({ message, onSelectFollowUp }) {
       clearAudio();
       setIsSpeaking(false);
       setIsPreparingSpeech(false);
-      setSpeechPlaybackError(error.message || 'Could not prepare the voice. Tap Listen to try again.');
+      setSpeechPlaybackError(error.message || t.playbackError);
     }
   };
 
@@ -135,8 +137,6 @@ export default function ChatMessage({ message, onSelectFollowUp }) {
       (voice) => voice.lang.toLowerCase().split('-')[0] === languageCode
     );
 
-    // Use the local voice when it matches. Gemini supplies same-language audio when
-    // this device or browser has no voice for the answer language.
     if (!speech || !matchingVoice) {
       void playGeminiSpeech(plainText, languageCode, requestId);
       return;
@@ -166,8 +166,22 @@ export default function ChatMessage({ message, onSelectFollowUp }) {
       <div className="flex justify-end mb-4 animate-fade-in">
         <div className="max-w-2xl bg-slate-900 text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-md">
           <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
-          <div className="flex justify-end mt-1">
-            <span className="text-[10px] text-slate-400">{message.timestamp || 'Just now'}</span>
+          <div className="flex items-center justify-between mt-2 pt-1 border-t border-slate-800 text-[10px] text-slate-400">
+            <div className="flex gap-2">
+              {message.jurisdictionState && message.jurisdictionState !== 'National' && (
+                <span className="flex items-center gap-1 bg-slate-800 px-1.5 py-0.5 rounded text-teal-300">
+                  <MapPin className="w-2.5 h-2.5" />
+                  {message.jurisdictionState}
+                </span>
+              )}
+              {message.incidentDate && (
+                <span className="flex items-center gap-1 bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">
+                  <Calendar className="w-2.5 h-2.5" />
+                  {message.incidentDate}
+                </span>
+              )}
+            </div>
+            <span>{message.timestamp || t.justNow}</span>
           </div>
         </div>
       </div>
@@ -183,8 +197,8 @@ export default function ChatMessage({ message, onSelectFollowUp }) {
       <div className="flex-1 max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl rounded-tl-sm p-4 sm:p-5 shadow-sm space-y-4">
         {/* Header / Meta */}
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-          <div className="flex items-center space-x-2">
-            <span className="text-xs font-bold text-slate-900 dark:text-white">LegalSaathi AI</span>
+          <div className="flex items-center space-x-2 flex-wrap gap-1">
+            <span className="text-xs font-bold text-slate-900 dark:text-white">{t.appName}</span>
             {modelLabel && (
               <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
                 {modelLabel}
@@ -195,36 +209,62 @@ export default function ChatMessage({ message, onSelectFollowUp }) {
                 {message.language}
               </span>
             )}
+            {message.retrievalModeUsed && (
+              <span className="text-[10px] bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded-full font-mono">
+                {message.retrievalModeUsed}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={handleSpeak}
               className="text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 p-1 rounded-md transition flex items-center space-x-1 text-xs"
-              title={isSpeaking || isPreparingSpeech ? 'Stop speaking' : 'Read answer aloud'}
-              aria-label={isSpeaking || isPreparingSpeech ? 'Stop speaking' : 'Read answer aloud'}
+              title={isSpeaking || isPreparingSpeech ? t.stop : t.listen}
+              aria-label={isSpeaking || isPreparingSpeech ? t.stop : t.listen}
             >
               {isSpeaking || isPreparingSpeech ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-              <span>{isPreparingSpeech ? 'Preparing…' : isSpeaking ? 'Stop' : 'Listen'}</span>
+              <span>{isPreparingSpeech ? t.playbackLoading : isSpeaking ? t.stop : t.listen}</span>
             </button>
             <button
               onClick={handleCopy}
               className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-md transition flex items-center space-x-1 text-xs"
-              title="Copy answer"
+              title={t.copyAnswer}
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
+              <span>{copied ? t.copied : t.copyAnswer}</span>
             </button>
           </div>
         </div>
 
-        {/* Emergency Alert Box inside message if present */}
+        {/* Emergency Alert Box if present */}
         {message.emergencyContact?.is_emergency && (
           <div className="bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-900 rounded-xl p-3 text-xs text-red-800 dark:text-red-200 flex items-start space-x-2">
             <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
             <div>
-              <strong className="font-bold">IMMEDIATE EMERGENCY CONTACTS: </strong>
-              <span>Call <strong>112</strong> for Police/Medical or <strong>1091</strong> for Women Helpline immediately.</span>
+              <strong className="font-bold">{t.emergencyAlert}: </strong>
+              <span>112 · 1091 · 1930</span>
+            </div>
+          </div>
+        )}
+
+        {/* Temporal Validity Warning Box */}
+        {message.temporalWarning && (
+          <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start space-x-2">
+            <Calendar className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="leading-relaxed">
+              {message.temporalWarning}
+            </div>
+          </div>
+        )}
+
+        {/* Knowledge Base Coverage Status Notice */}
+        {message.knowledgeCovered === false && (
+          <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-300 dark:border-blue-800 rounded-xl p-3 text-xs text-blue-900 dark:text-blue-200 flex items-start space-x-2">
+            <ShieldAlert className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <strong className="font-bold">Knowledge Base Coverage Notice: </strong>
+              <span>This topic is not covered in our verified Indian statutory database. Speculative answers have been withheld to guarantee citation correctness.</span>
             </div>
           </div>
         )}
@@ -239,18 +279,57 @@ export default function ChatMessage({ message, onSelectFollowUp }) {
           <MarkdownContent content={message.content} />
         </div>
 
+        {/* Key Claim Citations Table / List */}
+        {message.claimCitations && message.claimCitations.length > 0 && (
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center space-x-1.5 mb-2">
+              <FileText className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Key Claim Citations & Statutory Applicability
+              </h4>
+            </div>
+            <div className="space-y-2">
+              {message.claimCitations.map((claim, idx) => (
+                <div key={idx} className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+                  <div className="flex items-center justify-between flex-wrap gap-1 font-semibold text-slate-800 dark:text-slate-200">
+                    <span>{claim.claim_text}</span>
+                    <span className="text-teal-600 dark:text-teal-400 font-mono text-[11px]">
+                      {claim.act_name} — {claim.section_number}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[11px] text-slate-600 dark:text-slate-400 flex flex-wrap gap-2 items-center">
+                    <span>In force since: <strong>{claim.effective_date}</strong></span>
+                    <span>•</span>
+                    <span>Applies to: {claim.applicability}</span>
+                    {claim.official_source_url && (
+                      <a
+                        href={claim.official_source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center text-teal-600 dark:text-teal-400 hover:underline ml-auto"
+                      >
+                        Official Source <ExternalLink className="w-2.5 h-2.5 ml-0.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Verified Sources Accordion */}
         {message.sources && message.sources.length > 0 && (
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center space-x-1.5 mb-2.5">
               <BookOpen className="w-4 h-4 text-teal-600 dark:text-teal-400" />
               <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                Verified Statutory Sources ({message.sources.length})
+                {t.sourcesTitle} ({message.sources.length})
               </h4>
             </div>
             <div className="grid grid-cols-1 gap-2.5">
               {message.sources.map((src, idx) => (
-                <SourceCard key={src.document_id || idx} citation={src} />
+                <SourceCard key={src.document_id || idx} citation={src} currentLang={currentLang} />
               ))}
             </div>
           </div>
@@ -261,7 +340,7 @@ export default function ChatMessage({ message, onSelectFollowUp }) {
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
             <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center">
               <Sparkles className="w-3.5 h-3.5 text-amber-500 mr-1" />
-              Suggested Follow-up Questions:
+              {t.followUpTitle}:
             </p>
             <div className="flex flex-wrap gap-1.5">
               {message.followUpQuestions.map((q, idx) => (

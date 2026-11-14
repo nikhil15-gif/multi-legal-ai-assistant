@@ -1,8 +1,10 @@
 import React from 'react';
 import { AlertOctagon, PhoneCall, X, ShieldAlert } from 'lucide-react';
+import { TRANSLATIONS } from '../services/i18n';
 
-export default function EmergencyModal({ emergencyData, onClose }) {
+export default function EmergencyModal({ emergencyData, onClose, currentLang }) {
   if (!emergencyData || !emergencyData.is_emergency) return null;
+  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
@@ -12,8 +14,8 @@ export default function EmergencyModal({ emergencyData, onClose }) {
           <div className="flex items-center space-x-3">
             <AlertOctagon className="w-7 h-7 text-white animate-pulse" />
             <div>
-              <h3 className="font-bold text-lg tracking-wide uppercase">{emergencyData.title || "URGENT SAFETY ALERT"}</h3>
-              <p className="text-xs text-red-100">Immediate Citizen Assistance Guidance</p>
+              <h3 className="font-bold text-lg tracking-wide uppercase">{emergencyData.title || t.emergencyAlert}</h3>
+              <p className="text-xs text-red-100">112 · 1091 · 15100</p>
             </div>
           </div>
           <button
@@ -32,7 +34,7 @@ export default function EmergencyModal({ emergencyData, onClose }) {
 
           <div>
             <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-              Verified 24x7 Official Emergency Helplines (Toll-Free):
+              {t.emergencyAlert}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {emergencyData.helplines && Object.entries(emergencyData.helplines).map(([name, number]) => (
@@ -47,7 +49,7 @@ export default function EmergencyModal({ emergencyData, onClose }) {
                   <a
                     href={`tel:${number.split(' ')[0]}`}
                     className="p-2 bg-red-100 dark:bg-red-900/50 hover:bg-red-200 text-red-700 dark:text-red-300 rounded-lg flex items-center"
-                    title={`Call ${number}`}
+                    title={`${t.emergencyAlert} ${number}`}
                   >
                     <PhoneCall className="w-4 h-4" />
                   </a>
@@ -63,7 +65,7 @@ export default function EmergencyModal({ emergencyData, onClose }) {
             onClick={onClose}
             className="px-4 py-2 bg-slate-800 dark:bg-slate-700 text-white rounded-lg text-sm font-medium hover:bg-slate-700 transition"
           >
-            I Understand, Continue
+            {t.close}
           </button>
         </div>
       </div>
