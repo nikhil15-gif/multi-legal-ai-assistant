@@ -32,6 +32,33 @@ if %ERRORLEVEL% NEQ 0 (
 )
 echo [OK] Node.js & npm are available.
 
+:: 3. Check and Start Ollama
+echo.
+echo ----------------------------------------------------------
+echo Checking local Ollama service ...
+echo ----------------------------------------------------------
+set "OLLAMA_EXE="
+where ollama >nul 2>nul
+if %ERRORLEVEL% EQU 0 (
+    set "OLLAMA_EXE=ollama"
+) else if exist "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" (
+    set "OLLAMA_EXE=%LOCALAPPDATA%\Programs\Ollama\ollama.exe"
+)
+
+if defined OLLAMA_EXE (
+    echo [OK] Ollama found. Checking if server is running...
+    curl -s http://127.0.0.1:11434/api/tags >nul 2>nul
+    if %ERRORLEVEL% NEQ 0 (
+        echo Starting Ollama background server...
+        start "Ollama Server" /min cmd /c ""%OLLAMA_EXE%" serve"
+        timeout /t 3 /nobreak >nul
+    ) else (
+        echo [OK] Ollama server is already active.
+    )
+) else (
+    echo [NOTE] Ollama not found. Backend will fall back to cloud AI or deterministic templates.
+)
+
 echo.
 echo ----------------------------------------------------------
 echo Launching Backend Server on http://localhost:8000 ...
