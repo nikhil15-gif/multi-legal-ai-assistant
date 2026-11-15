@@ -199,23 +199,21 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
           <div className="flex items-center space-x-2 flex-wrap gap-1">
             <span className="text-xs font-bold text-slate-900 dark:text-white">{t.appName}</span>
-            {message.aiProvider && (
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1 ${
-                message.aiProvider.includes('gemini')
-                  ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                  : message.aiProvider.includes('ollama')
-                  ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
-              }`}>
-                {message.aiProvider.includes('gemini') ? '⚡ Gemini Flash' : message.aiProvider.includes('ollama') ? '🦙 Ollama Local' : message.aiProvider}
-                {message.latencySeconds ? ` (${message.latencySeconds.toFixed(1)}s)` : ''}
+            {message.aiProvider?.includes('gemini') ? (
+              <span className="text-[10px] bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 font-semibold px-2 py-0.5 rounded-full border border-sky-300 dark:border-sky-800 flex items-center gap-1">
+                <span>⚡ Gemini Flash</span>
+                {message.latencySeconds && <span className="font-mono text-[9px] opacity-80">({message.latencySeconds}s)</span>}
               </span>
-            )}
-            {modelLabel && !message.aiProvider && (
+            ) : message.aiProvider?.includes('ollama') ? (
+              <span className="text-[10px] bg-purple-50 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 font-semibold px-2 py-0.5 rounded-full border border-purple-300 dark:border-purple-800 flex items-center gap-1">
+                <span>🦙 Ollama Local</span>
+                {message.latencySeconds && <span className="font-mono text-[9px] opacity-80">({message.latencySeconds}s)</span>}
+              </span>
+            ) : modelLabel ? (
               <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
                 {modelLabel}
               </span>
-            )}
+            ) : null}
             {message.language && (
               <span className="text-[10px] bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400 px-2 py-0.5 rounded-full uppercase font-medium">
                 {message.language}

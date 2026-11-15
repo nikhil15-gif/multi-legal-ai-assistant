@@ -48,10 +48,10 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
           <div>
             <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
               <Wifi className="h-5 w-5 text-teal-600" />
-              AI Engine Status & Providers
+              {t.settingsStatus}
             </h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              LegalSaathi AI runs dual AI providers equally: Local Ollama for private offline use and Google Gemini Flash for ultra-fast generation.
+              Coexisting Dual Engines: Google Gemini Flash (Cloud) & Local Ollama (Offline)
             </p>
           </div>
           <button
@@ -64,52 +64,50 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
           </button>
         </div>
 
-        {/* Dual Provider Grid */}
+        {/* Dual AI Providers Status Cards */}
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Google Gemini Flash Card */}
-          <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/50 dark:bg-amber-950/20 space-y-2">
+          {/* Google Gemini Card */}
+          <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 dark:border-sky-900/60 dark:bg-sky-950/20">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-xs text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                ⚡ Google Gemini Flash
+              <span className="font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5 text-sm">
+                <span>⚡</span> Google Gemini Flash
               </span>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                aiStatus?.gemini_reachable
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                  : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400'
-              }`}>
-                {aiStatus?.gemini_reachable ? 'Active' : 'Offline'}
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${aiStatus?.gemini_reachable ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
+                {aiStatus?.gemini_reachable ? 'Active (Ready)' : 'Unavailable'}
               </span>
             </div>
-            <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
-              <div><span className="text-slate-400">Model:</span> <span className="font-mono font-medium">{aiStatus?.gemini_model || 'gemini-3-flash-preview'}</span></div>
-              <div><span className="text-slate-400">Speed:</span> <span className="text-emerald-600 font-semibold font-mono">{aiStatus?.gemini_latency_ms ? `${aiStatus.gemini_latency_ms} ms (~1.5s)` : '~1.5s ultra-fast'}</span></div>
-              <div><span className="text-slate-400">Feature:</span> Cloud multilingual (EN, HI, KN)</div>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+              Model: <span className="font-mono">{aiStatus?.gemini_model || 'gemini-3-flash-preview'}</span>
+            </p>
+            <div className="mt-2 text-[11px] text-sky-800 dark:text-sky-300 flex items-center gap-2">
+              <span>Latency: <strong>{aiStatus?.gemini_latency_ms ? `${aiStatus.gemini_latency_ms} ms` : '~500 ms'}</strong></span>
+              <span>·</span>
+              <span>Ultra-Fast Cloud Inference</span>
             </div>
           </div>
 
           {/* Local Ollama Card */}
-          <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/20 space-y-2">
+          <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-4 dark:border-purple-900/60 dark:bg-purple-950/20">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-xs text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
-                🦙 Local Ollama Engine
+              <span className="font-bold text-purple-900 dark:text-purple-200 flex items-center gap-1.5 text-sm">
+                <span>🦙</span> Local Ollama
               </span>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                aiStatus?.ollama_reachable
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                  : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400'
-              }`}>
-                {aiStatus?.ollama_reachable ? 'Active' : 'Offline'}
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${aiStatus?.ollama_reachable ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
+                {aiStatus?.ollama_reachable ? 'Active (Ready)' : 'Offline'}
               </span>
             </div>
-            <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
-              <div><span className="text-slate-400">Model:</span> <span className="font-mono font-medium">{aiStatus?.active_model || 'llama3.1:latest'}</span></div>
-              <div><span className="text-slate-400">Privacy:</span> <span className="text-blue-600 font-semibold">100% Local (CPU/GPU)</span></div>
-              <div><span className="text-slate-400">Target Model:</span> {aiStatus?.target_model_installed ? 'Installed' : 'Downloading'}</div>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+              Model: <span className="font-mono">{aiStatus?.active_model || 'llama3.1:latest'}</span>
+            </p>
+            <div className="mt-2 text-[11px] text-purple-800 dark:text-purple-300 flex items-center gap-2">
+              <span>Port: <strong>11434</strong></span>
+              <span>·</span>
+              <span>100% On-Device Privacy</span>
             </div>
           </div>
         </div>
 
-        <div className={`mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-sm ${isReady ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/35 dark:text-emerald-200' : 'bg-amber-50 text-amber-900 dark:bg-amber-950/35 dark:text-amber-200'}`}>
+        <div className={`mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-sm ${isReady ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/35 dark:text-emerald-200' : 'bg-amber-50 text-amber-900 dark:bg-amber-950/35 dark:text-amber-200'}`}>
           {isReady ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />} {isReady ? t.online : t.offline} · {aiStatus?.message || t.statusOffline}
         </div>
         {notice === 'error' && <p className="mt-2 text-xs text-red-600 dark:text-red-300">{t.statusOffline}</p>}

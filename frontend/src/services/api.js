@@ -181,7 +181,7 @@ export async function uploadDocument(file, redactPii = true) {
   return response.json();
 }
 
-export async function askDocument(docId, question, language = 'auto', purgeAfter = false, aiProvider = 'auto') {
+export async function askDocument(docId, question, language = 'auto', purgeAfter = false) {
   const response = await fetch(`${API_BASE}/documents/ask`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -189,8 +189,7 @@ export async function askDocument(docId, question, language = 'auto', purgeAfter
       doc_id: docId,
       question,
       language,
-      purge_after_answer: purgeAfter,
-      ai_provider: aiProvider || 'auto'
+      purge_after_answer: purgeAfter
     })
   });
   if (!response.ok) {

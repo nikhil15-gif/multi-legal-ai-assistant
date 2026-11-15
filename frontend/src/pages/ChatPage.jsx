@@ -200,29 +200,10 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
                   className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200 outline-none focus:border-teal-500"
                 />
               </div>
-              <span className="text-[10px] text-slate-500 mt-0.5 block truncate">
+              <span className="text-[10px] text-slate-500 mt-0.5 block">
                 {incidentDate
-                  ? (incidentDate < '2024-07-01' ? '⚠️ Pre-July 2024: IPC/CrPC' : '✅ Post-July 2024: BNS/BNSS')
-                  : 'Optional temporal check'}
-              </span>
-            </div>
-
-            {/* AI Engine Selection (Equal Coexistence) */}
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                AI Generation Engine:
-              </label>
-              <select
-                value={aiProvider}
-                onChange={(e) => setAiProvider(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200 outline-none focus:border-teal-500 font-medium"
-              >
-                <option value="auto">⚖️ Dual Equal (Flash + Ollama)</option>
-                <option value="gemini">⚡ Google Gemini Flash (~1.5s)</option>
-                <option value="ollama">🦙 Ollama Local (LLaMA 3.1)</option>
-              </select>
-              <span className="text-[10px] text-slate-500 mt-0.5 block truncate">
-                {aiProvider === 'gemini' ? '⚡ Ultra-fast cloud Flash' : aiProvider === 'ollama' ? '🦙 100% offline local' : '⚖️ Fast response with local fallback'}
+                  ? (incidentDate < '2024-07-01' ? '⚠️ Pre-July 2024: Governed by IPC/CrPC' : '✅ Post-July 2024: Governed by BNS/BNSS')
+                  : 'Optional (e.g. for IPC vs BNS distinction)'}
               </span>
             </div>
 
@@ -236,13 +217,26 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
                 onChange={(e) => setRetrievalMode(e.target.value)}
                 className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200 outline-none focus:border-teal-500"
               >
-                <option value="hybrid">Hybrid (TF-IDF + Dense)</option>
-                <option value="tfidf">TF-IDF Keyword Only</option>
-                <option value="semantic">Dense Semantic Only</option>
+                <option value="hybrid">Hybrid (Dense + TF-IDF + Reranker)</option>
+                <option value="tfidf">Baseline TF-IDF Keyword Only</option>
+                <option value="semantic">Dense Multilingual Semantic Only</option>
               </select>
-              <span className="text-[10px] text-slate-500 mt-0.5 block truncate">
-                Sublinear keyword + subword dense
-              </span>
+            </div>
+
+            {/* AI Provider */}
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                AI Provider:
+              </label>
+              <select
+                value={aiProvider}
+                onChange={(e) => setAiProvider(e.target.value)}
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200 outline-none focus:border-teal-500"
+              >
+                <option value="auto">⚖️ Dual Equal (Fast Gemini + Local Fallback)</option>
+                <option value="gemini">⚡ Google Gemini Flash (Ultra-Fast Cloud)</option>
+                <option value="ollama">🦙 Ollama LLaMA 3.1 (100% Local & Private)</option>
+              </select>
             </div>
           </div>
         </div>

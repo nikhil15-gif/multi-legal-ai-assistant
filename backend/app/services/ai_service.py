@@ -9,7 +9,6 @@ Upgraded with:
 
 import os
 import re
-import time
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 from app.models.schemas import SourceCitation, LegalRecord, ClaimCitation
@@ -17,7 +16,6 @@ from app.services.ollama_service import ollama_service
 from app.services.claude_service import claude_service
 from app.services.openai_service import openai_service
 from app.services.gemini_service import gemini_service
-from app.services.groq_service import groq_service
 from app.services.gemini_speech_service import gemini_speech_service
 from app.services.translation_service import translation_service
 from app.utils.logger import logger
@@ -45,7 +43,7 @@ CRITICAL INSTRUCTIONS:
 
 class AIService:
     def __init__(self):
-        self.default_provider = os.getenv("DEFAULT_AI_PROVIDER", "dual").lower()
+        self.default_provider = os.getenv("DEFAULT_AI_PROVIDER", "ollama").lower()
 
     def get_status(self) -> Dict[str, Any]:
         """Returns the status of all AI providers (Ollama, Gemini Flash, Claude, OpenAI)."""
@@ -61,8 +59,6 @@ class AIService:
             available_providers.append("ollama")
         if gemini_health.get("reachable"):
             available_providers.append("gemini")
-        if groq_service.is_configured():
-            available_providers.append("groq")
         if claude_service.is_configured():
             available_providers.append("claude")
         if openai_service.is_configured():
@@ -119,7 +115,6 @@ class AIService:
             "speech_message": speech_message,
             "optional_providers": {
                 "gemini": gemini_ready,
-                "groq": groq_service.is_configured(),
                 "claude": claude_service.is_configured(),
                 "openai": openai_service.is_configured()
             }
@@ -242,15 +237,6 @@ Please provide a grounded legal awareness answer with:
                 result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
                 provider_used = "ollama"
 
-        elif chosen_provider == "groq" and groq_service.is_configured():
-            try:
-                t0 = time.time()
-                resp_text = groq_service.generate_response(prompt, LEGAL_SYSTEM_PROMPT)
-                dur = round(time.time() - t0, 3)
-                result = {"success": True, "response": resp_text, "model": groq_service.model, "latency_seconds": dur}
-                provider_used = "groq"
-            except Exception as e:
-                logger.warning("Groq generation failed: %s", e)
         elif chosen_provider == "claude" and claude_service.is_configured():
             result = claude_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
             provider_used = "claude"
