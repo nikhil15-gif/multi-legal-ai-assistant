@@ -15,6 +15,7 @@ from app.models.schemas import SourceCitation, LegalRecord, ClaimCitation
 from app.services.ollama_service import ollama_service
 from app.services.claude_service import claude_service
 from app.services.openai_service import openai_service
+from app.services.groq_service import groq_service
 from app.services.gemini_speech_service import gemini_speech_service
 from app.services.translation_service import translation_service
 from app.utils.logger import logger
@@ -88,6 +89,7 @@ class AIService:
             "speech_ready": speech_ready,
             "speech_message": speech_message,
             "optional_providers": {
+                "groq": groq_service.is_configured(),
                 "claude": claude_service.is_configured(),
                 "openai": openai_service.is_configured()
             }
@@ -177,7 +179,14 @@ Please provide a grounded legal awareness answer with:
 
         # Provider routing
         result = None
-        if chosen_provider == "claude" and claude_service.is_configured():
+        if chosen_provider == "groq" and groq_service.is_configured():
+            try:
+                resp = groq_service.generate_response(prompt, LEGAL_SYSTEM_PROMPT)
+                result = {"success": True, "response": resp, "model": groq_service.model}
+            except Exception as e:
+                logger.error("Groq generation error: %s", e)
+                result = None
+        elif chosen_provider == "claude" and claude_service.is_configured():
             result = claude_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
         elif chosen_provider == "openai" and openai_service.is_configured():
             result = openai_service.generate(prompt, LEGAL_SYSTEM_PROMPT)

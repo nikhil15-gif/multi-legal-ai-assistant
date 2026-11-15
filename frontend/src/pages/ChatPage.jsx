@@ -123,7 +123,11 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
     }
   };
 
-  const voiceStatus = speech.isListening ? t.listening : speech.isTranscribing ? t.transcribing : t.voiceReady;
+  const voiceStatus = speech.isListening
+    ? `${t.listening} (${speech.provider === 'fast-browser' ? '⚡ Fast Live' : speech.provider === 'groq' ? '🚀 Groq' : speech.provider === 'gemini' ? '☁️ Gemini' : '🖥️ Local'})`
+    : speech.isTranscribing
+    ? t.transcribing
+    : t.voiceReady;
 
   return (
     <div className="page-enter mx-auto flex max-w-4xl flex-col py-6">
@@ -251,6 +255,34 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
       )}
 
       <div className="sticky bottom-3 rounded-2xl border border-teal-200 bg-white p-2 shadow-lg dark:border-teal-900 dark:bg-slate-900">
+        <div className="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800 text-xs">
+          <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
+            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 whitespace-nowrap">Voice Mode:</span>
+            {[
+              { id: 'fast-browser', label: '⚡ Fast Live', title: 'Ultra-fast browser live dictation (~50ms latency, zero server delay)' },
+              { id: 'gemini', label: '☁️ Gemini', title: 'Google Gemini multimodal cloud audio STT' },
+              { id: 'local-whisper', label: '🖥️ Local Whisper', title: 'Offline local faster-whisper neural model' },
+              { id: 'groq', label: '🚀 Groq Fast', title: 'Groq Cloud Whisper Large V3' }
+            ].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => speech.setProvider(p.id)}
+                title={p.title}
+                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${
+                  speech.provider === p.id
+                    ? 'bg-teal-600 text-white shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[10px] text-teal-600 dark:text-teal-400 font-medium hidden sm:inline">
+            {speech.provider === 'fast-browser' ? '⚡ Real-time live dictation' : speech.provider === 'groq' ? '🚀 ~300ms cloud audio' : speech.provider === 'gemini' ? '☁️ Multimodal cloud AI' : '🖥️ Offline local neural model'}
+          </span>
+        </div>
         <div className="flex items-end gap-2">
           <VoiceInputButton
             isStarting={speech.isStarting}
@@ -260,6 +292,7 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
             onToggle={speech.isListening ? speech.stopListening : speech.startListening}
             language={currentLang}
             t={t}
+            provider={speech.provider}
           />
           <textarea
             value={input}

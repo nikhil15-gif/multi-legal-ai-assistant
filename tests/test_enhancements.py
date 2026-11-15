@@ -168,3 +168,21 @@ def test_document_upload_with_pii_redaction_and_deletion():
     ask_after_del = document_service.ask_document(doc_id, "What is the rent?")
     assert ask_after_del["success"] is False
     assert "not found" in ask_after_del["error"].lower()
+
+
+def test_multi_provider_speech_coexistence():
+    """Verify that multiple input providers (fast-browser, gemini, local-whisper, groq) coexist."""
+    from app.services.gemini_speech_service import gemini_speech_service
+    from app.services.speech_service import speech_service
+    from app.services.groq_speech_service import groq_speech_service
+
+    # All services are instantiable and coexist
+    assert hasattr(gemini_speech_service, "transcribe")
+    assert hasattr(speech_service, "transcribe")
+    assert hasattr(groq_speech_service, "transcribe")
+
+    # Verify AI service optional providers includes groq
+    status = ai_service.get_status()
+    assert "groq" in status["optional_providers"]
+    assert "openai" in status["optional_providers"]
+    assert "claude" in status["optional_providers"]

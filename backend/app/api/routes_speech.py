@@ -5,12 +5,56 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 import os
+from typing import Optional
 
 from app.services.gemini_speech_service import gemini_speech_service
 from app.services.speech_service import MAX_AUDIO_BYTES, speech_service
+from app.services.groq_speech_service import groq_speech_service
 from app.utils.logger import logger
 
 router = APIRouter(prefix="/api/speech", tags=["Voice"])
+
+
+@router.get("/providers")
+async def list_speech_providers():
+    """List all supported voice input providers and their live availability."""
+    return {
+        "providers": [
+            {
+                "id": "fast-browser",
+                "name": "Fast Browser Live Speech",
+                "badge": "Instant (~50ms)",
+                "type": "client",
+                "available": True,
+                "description": "Zero-latency real-time voice typing directly in your browser. No server upload required.",
+            },
+            {
+                "id": "gemini",
+                "name": "Gemini Multilingual Audio",
+                "badge": "Cloud AI (2-4s)",
+                "type": "cloud",
+                "available": gemini_speech_service.is_configured(),
+                "description": "Google Gemini multimodal audio processing with native script preservation.",
+            },
+            {
+                "id": "local-whisper",
+                "name": "Local Whisper AI",
+                "badge": "Offline Neural (5-15s)",
+                "type": "local",
+                "available": True,
+                "description": "Offline faster-whisper neural transcription running locally on your hardware.",
+            },
+            {
+                "id": "groq",
+                "name": "Groq Fast Whisper",
+                "badge": "Ultra-Fast Cloud (~300ms)",
+                "type": "cloud",
+                "available": groq_speech_service.is_configured(),
+                "description": "Sub-second Whisper Large V3 running on Groq LPUs.",
+            },
+        ],
+        "default": "fast-browser",
+    }
 
 
 class SpeechSynthesisRequest(BaseModel):
@@ -48,6 +92,7 @@ async def synthesize_speech(request: SpeechSynthesisRequest):
 async def transcribe_audio(
     file: UploadFile = File(...),
     language: str = Query("auto", pattern="^(auto|en|hi|kn)$"),
+    provider: Optional[str] = Query(None, pattern="^(gemini|local-whisper|groq)$"),
 ):
     """Transcribes a short recording with the configured speech provider."""
     audio = await file.read(MAX_AUDIO_BYTES + 1)
@@ -55,17 +100,20 @@ async def transcribe_audio(
     if len(audio) > MAX_AUDIO_BYTES:
         raise HTTPException(status_code=413, detail="Audio recording is too large. Please keep it under 20 MB.")
 
-    speech_provider = os.getenv("VOICE_TRANSCRIPTION_PROVIDER", "gemini").strip().lower()
+    speech_provider = (provider or os.getenv("VOICE_TRANSCRIPTION_PROVIDER", "gemini")).strip().lower()
     if speech_provider == "gemini":
         transcriber = gemini_speech_service.transcribe
         provider_name = "gemini"
     elif speech_provider == "local-whisper":
         transcriber = speech_service.transcribe
         provider_name = "local-whisper"
+    elif speech_provider == "groq":
+        transcriber = groq_speech_service.transcribe
+        provider_name = "groq"
     else:
         raise HTTPException(
             status_code=503,
-            detail="Voice transcription provider is not supported. Set VOICE_TRANSCRIPTION_PROVIDER to gemini or local-whisper.",
+            detail="Voice transcription provider is not supported. Set provider to gemini, local-whisper, or groq.",
         )
 
     try:

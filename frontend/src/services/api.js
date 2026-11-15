@@ -36,7 +36,13 @@ export async function sendChatMessage(
   return response.json();
 }
 
-export async function transcribeAudioRecording(audioBlob, language = 'auto') {
+export async function fetchSpeechProviders() {
+  const response = await fetch(`${API_BASE}/speech/providers`);
+  if (!response.ok) throw new Error('Failed to fetch speech providers');
+  return response.json();
+}
+
+export async function transcribeAudioRecording(audioBlob, language = 'auto', provider = null) {
   const formData = new FormData();
   const extension = audioBlob.type.includes('mp4') ? 'mp4' : 'webm';
   formData.append('file', audioBlob, `voice-question.${extension}`);
@@ -45,7 +51,12 @@ export async function transcribeAudioRecording(audioBlob, language = 'auto') {
   const timeoutId = setTimeout(() => controller.abort(), 120_000);
   let response;
   try {
-    response = await fetch(`${API_BASE}/speech/transcribe?language=${encodeURIComponent(language)}`, {
+    const params = new URLSearchParams();
+    params.append('language', language);
+    if (provider && provider !== 'fast-browser') {
+      params.append('provider', provider);
+    }
+    response = await fetch(`${API_BASE}/speech/transcribe?${params.toString()}`, {
       method: 'POST',
       body: formData,
       signal: controller.signal

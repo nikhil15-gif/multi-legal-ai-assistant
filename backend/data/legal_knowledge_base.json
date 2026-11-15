@@ -14,7 +14,7 @@
     "official_source_name": "India Code - Consumer Protection Act, 2019",
     "official_source_url": "https://www.indiacode.nic.in/handle/123456789/15256",
     "effective_date": "2020-07-20",
-    "last_verified_date": "2026-11-14",
+    "last_verified_date": "2026-11-15",
     "verification_status": "verified",
     "keywords": [
       "defective product",
@@ -42,6 +42,16 @@
       },
       {
         "date": "2026-11-14",
+        "gazette": "Audit Update: v2024.3 - Audit Test",
+        "description": "Automated test amendment record."
+      },
+      {
+        "date": "2026-11-15",
+        "gazette": "Audit Update: v2024.3 - Audit Test",
+        "description": "Automated test amendment record."
+      },
+      {
+        "date": "2026-11-15",
         "gazette": "Audit Update: v2024.3 - Audit Test",
         "description": "Automated test amendment record."
       }
