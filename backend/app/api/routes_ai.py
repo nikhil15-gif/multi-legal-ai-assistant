@@ -27,7 +27,12 @@ async def get_ai_status():
         speech_model=status["speech_model"],
         speech_ready=status["speech_ready"],
         speech_message=status["speech_message"],
-        optional_providers=status["optional_providers"]
+        optional_providers=status["optional_providers"],
+        gemini_configured=status.get("gemini_configured", False),
+        gemini_reachable=status.get("gemini_reachable", False),
+        gemini_model=status.get("gemini_model", "gemini-3-flash-preview"),
+        gemini_latency_ms=status.get("gemini_latency_ms"),
+        available_providers=status.get("available_providers", ["ollama", "gemini"])
     )
 
 @router.get("/languages", response_model=List[LanguageItem])

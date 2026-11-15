@@ -16,6 +16,7 @@ export default function DocumentPage({ currentLang }) {
   const [answer, setAnswer] = useState(null);
   const [redactPii, setRedactPii] = useState(true);
   const [purgeSuccess, setPurgeSuccess] = useState('');
+  const [aiProvider, setAiProvider] = useState('auto');
 
   const upload = async (file) => {
     if (!file) return;
@@ -53,7 +54,7 @@ export default function DocumentPage({ currentLang }) {
     setAsking(true);
     setError('');
     try {
-      setAnswer(await askDocument(documentData.doc_id, question, currentLang));
+      setAnswer(await askDocument(documentData.doc_id, question, currentLang, false, aiProvider));
     } catch (requestError) {
       setError(requestError.message || t.documentError);
     } finally {
@@ -237,7 +238,26 @@ export default function DocumentPage({ currentLang }) {
           )}
 
           {/* Question / Q&A Box */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <FileSearch className="w-4 h-4 text-teal-600" />
+                Ask Question on Document
+              </h2>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500">AI Engine:</span>
+                <select
+                  value={aiProvider}
+                  onChange={(e) => setAiProvider(e.target.value)}
+                  className="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-800 dark:text-slate-200 outline-none"
+                >
+                  <option value="auto">⚖️ Dual Equal (Auto / Fast)</option>
+                  <option value="gemini">⚡ Google Gemini Flash (~1.5s)</option>
+                  <option value="ollama">🦙 Ollama Local (LLaMA 3.1)</option>
+                </select>
+              </div>
+            </div>
+
             <form onSubmit={ask} className="flex gap-2">
               <input
                 value={question}
@@ -255,7 +275,18 @@ export default function DocumentPage({ currentLang }) {
             </form>
             {answer && (
               <div className="mt-4 rounded-xl bg-teal-50 p-4 text-sm leading-6 text-slate-800 dark:bg-teal-950/30 dark:text-slate-200 border border-teal-200 dark:border-teal-900">
-                <h3 className="mb-2 font-bold text-teal-900 dark:text-teal-200">{t.askResult}</h3>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-bold text-teal-900 dark:text-teal-200">{t.askResult}</h3>
+                  {answer.ai_provider && (
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                      answer.ai_provider.includes('gemini')
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200'
+                        : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
+                    }`}>
+                      {answer.ai_provider.includes('gemini') ? '⚡ Gemini Flash' : '🦙 Ollama Local'}
+                    </span>
+                  )}
+                </div>
                 <p className="whitespace-pre-wrap">{answer.answer}</p>
               </div>
             )}

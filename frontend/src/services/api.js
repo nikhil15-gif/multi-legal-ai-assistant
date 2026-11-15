@@ -12,7 +12,8 @@ export async function sendChatMessage(
   history = [],
   jurisdictionState = 'National',
   incidentDate = null,
-  retrievalMode = 'hybrid'
+  retrievalMode = 'hybrid',
+  aiProvider = 'auto'
 ) {
   const payload = {
     query,
@@ -21,7 +22,8 @@ export async function sendChatMessage(
     auto_detect: language === 'auto',
     jurisdiction_state: jurisdictionState || 'National',
     incident_date: incidentDate || null,
-    retrieval_mode: retrievalMode || 'hybrid'
+    retrieval_mode: retrievalMode || 'hybrid',
+    ai_provider: aiProvider || 'auto'
   };
 
   const response = await fetch(`${API_BASE}/chat`, {
@@ -36,13 +38,7 @@ export async function sendChatMessage(
   return response.json();
 }
 
-export async function fetchSpeechProviders() {
-  const response = await fetch(`${API_BASE}/speech/providers`);
-  if (!response.ok) throw new Error('Failed to fetch speech providers');
-  return response.json();
-}
-
-export async function transcribeAudioRecording(audioBlob, language = 'auto', provider = null) {
+export async function transcribeAudioRecording(audioBlob, language = 'auto') {
   const formData = new FormData();
   const extension = audioBlob.type.includes('mp4') ? 'mp4' : 'webm';
   formData.append('file', audioBlob, `voice-question.${extension}`);
@@ -51,12 +47,7 @@ export async function transcribeAudioRecording(audioBlob, language = 'auto', pro
   const timeoutId = setTimeout(() => controller.abort(), 120_000);
   let response;
   try {
-    const params = new URLSearchParams();
-    params.append('language', language);
-    if (provider && provider !== 'fast-browser') {
-      params.append('provider', provider);
-    }
-    response = await fetch(`${API_BASE}/speech/transcribe?${params.toString()}`, {
+    response = await fetch(`${API_BASE}/speech/transcribe?language=${encodeURIComponent(language)}`, {
       method: 'POST',
       body: formData,
       signal: controller.signal
@@ -190,7 +181,7 @@ export async function uploadDocument(file, redactPii = true) {
   return response.json();
 }
 
-export async function askDocument(docId, question, language = 'auto', purgeAfter = false) {
+export async function askDocument(docId, question, language = 'auto', purgeAfter = false, aiProvider = 'auto') {
   const response = await fetch(`${API_BASE}/documents/ask`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -198,7 +189,8 @@ export async function askDocument(docId, question, language = 'auto', purgeAfter
       doc_id: docId,
       question,
       language,
-      purge_after_answer: purgeAfter
+      purge_after_answer: purgeAfter,
+      ai_provider: aiProvider || 'auto'
     })
   });
   if (!response.ok) {

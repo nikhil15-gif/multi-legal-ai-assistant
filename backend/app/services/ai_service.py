@@ -9,12 +9,14 @@ Upgraded with:
 
 import os
 import re
+import time
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 from app.models.schemas import SourceCitation, LegalRecord, ClaimCitation
 from app.services.ollama_service import ollama_service
 from app.services.claude_service import claude_service
 from app.services.openai_service import openai_service
+from app.services.gemini_service import gemini_service
 from app.services.groq_service import groq_service
 from app.services.gemini_speech_service import gemini_speech_service
 from app.services.translation_service import translation_service
@@ -43,19 +45,40 @@ CRITICAL INSTRUCTIONS:
 
 class AIService:
     def __init__(self):
-        self.default_provider = os.getenv("DEFAULT_AI_PROVIDER", "ollama").lower()
+        self.default_provider = os.getenv("DEFAULT_AI_PROVIDER", "dual").lower()
 
     def get_status(self) -> Dict[str, Any]:
-        """Returns the status of all AI providers."""
+        """Returns the status of all AI providers (Ollama, Gemini Flash, Claude, OpenAI)."""
         ollama_health = ollama_service.check_health()
         model_installed = ollama_health["target_model_installed"]
-        is_ready = ollama_health["reachable"] and model_installed
-        if not ollama_health["reachable"]:
-            message = ollama_health["error"]
-        elif not model_installed:
-            message = f"Ollama is running, but '{ollama_health['active_model']}' is not installed yet."
+        ollama_ready = ollama_health["reachable"] and model_installed
+
+        gemini_ready = gemini_service.is_configured()
+        gemini_health = gemini_service.check_health() if gemini_ready else {"reachable": False, "latency_ms": None}
+
+        available_providers = []
+        if ollama_ready:
+            available_providers.append("ollama")
+        if gemini_health.get("reachable"):
+            available_providers.append("gemini")
+        if groq_service.is_configured():
+            available_providers.append("groq")
+        if claude_service.is_configured():
+            available_providers.append("claude")
+        if openai_service.is_configured():
+            available_providers.append("openai")
+
+        is_ready = bool(available_providers)
+
+        if ollama_ready and gemini_health.get("reachable"):
+            message = "Both Local Ollama (LLaMA 3.1) and Google Gemini Flash are active and ready."
+        elif gemini_health.get("reachable"):
+            message = "Google Gemini Flash is active and ready (ultra-fast responses)."
+        elif ollama_ready:
+            message = "Local Ollama is active and ready (private offline responses)."
         else:
-            message = "Ollama and the configured model are ready."
+            message = "No local or cloud AI provider connected. Deterministic legal synthesis active."
+
         speech_provider = os.getenv("VOICE_TRANSCRIPTION_PROVIDER", "gemini").strip().lower()
         speech_ready = (
             gemini_speech_service.is_configured()
@@ -72,12 +95,18 @@ class AIService:
             speech_message = "Local Whisper voice transcription is selected."
         else:
             speech_message = "Voice transcription provider is not supported."
+
         return {
             "provider": self.default_provider,
             "ollama_reachable": ollama_health["reachable"],
             "target_model_installed": model_installed,
             "ollama_models": ollama_health["models"],
             "active_model": ollama_health["active_model"],
+            "gemini_configured": gemini_ready,
+            "gemini_reachable": bool(gemini_health.get("reachable")),
+            "gemini_model": gemini_service.model,
+            "gemini_latency_ms": gemini_health.get("latency_ms"),
+            "available_providers": available_providers or ["grounded-synthesizer"],
             "is_ready": is_ready,
             "message": message,
             "speech_provider": speech_provider,
@@ -89,6 +118,7 @@ class AIService:
             "speech_ready": speech_ready,
             "speech_message": speech_message,
             "optional_providers": {
+                "gemini": gemini_ready,
                 "groq": groq_service.is_configured(),
                 "claude": claude_service.is_configured(),
                 "openai": openai_service.is_configured()
@@ -179,19 +209,62 @@ Please provide a grounded legal awareness answer with:
 
         # Provider routing
         result = None
-        if chosen_provider == "groq" and groq_service.is_configured():
+        provider_used = chosen_provider
+
+        if chosen_provider == "gemini":
+            if gemini_service.is_configured():
+                result = gemini_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                provider_used = "gemini"
+            if not result or not result.get("success"):
+                logger.info("Gemini unavailable or returned error; attempting local Ollama fallback...")
+                result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                provider_used = "ollama (fallback)"
+
+        elif chosen_provider == "ollama":
+            result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+            provider_used = "ollama"
+            if not result or not result.get("success"):
+                if gemini_service.is_configured():
+                    logger.info("Ollama unavailable or model missing; attempting Google Gemini Flash fallback...")
+                    result = gemini_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                    provider_used = "gemini (fallback)"
+
+        elif chosen_provider in ("dual", "balanced", "auto"):
+            # Dual / Balanced Equal Mode:
+            # Tries ultra-fast Google Gemini Flash first (~1-2s latency).
+            # If Gemini is offline, lacks quota, or times out, immediately falls back to Local Ollama.
+            if gemini_service.is_configured():
+                result = gemini_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                provider_used = "gemini"
+
+            if not result or not result.get("success"):
+                logger.info("Dual mode: engaging Local Ollama engine...")
+                result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                provider_used = "ollama"
+
+        elif chosen_provider == "groq" and groq_service.is_configured():
             try:
-                resp = groq_service.generate_response(prompt, LEGAL_SYSTEM_PROMPT)
-                result = {"success": True, "response": resp, "model": groq_service.model}
+                t0 = time.time()
+                resp_text = groq_service.generate_response(prompt, LEGAL_SYSTEM_PROMPT)
+                dur = round(time.time() - t0, 3)
+                result = {"success": True, "response": resp_text, "model": groq_service.model, "latency_seconds": dur}
+                provider_used = "groq"
             except Exception as e:
-                logger.error("Groq generation error: %s", e)
-                result = None
+                logger.warning("Groq generation failed: %s", e)
         elif chosen_provider == "claude" and claude_service.is_configured():
             result = claude_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+            provider_used = "claude"
         elif chosen_provider == "openai" and openai_service.is_configured():
             result = openai_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+            provider_used = "openai"
         else:
-            result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+            # Default fallback routing
+            if gemini_service.is_configured():
+                result = gemini_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                provider_used = "gemini"
+            if not result or not result.get("success"):
+                result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                provider_used = "ollama"
 
         if result and result.get("success"):
             answer = result["response"]
@@ -202,8 +275,9 @@ Please provide a grounded legal awareness answer with:
             claim_citations = self._build_claim_citations(retrieved_sources)
             return {
                 "answer": answer,
-                "provider": chosen_provider,
+                "provider": provider_used,
                 "model": result.get("model", "local"),
+                "latency_seconds": result.get("latency_seconds"),
                 "knowledge_covered": True,
                 "claim_citations": claim_citations,
                 "temporal_warning": temporal_warning,

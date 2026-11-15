@@ -65,6 +65,10 @@ async def health_check():
         "ai_provider": ai_status["provider"],
         "ollama_connected": ai_status["ollama_reachable"],
         "active_model": ai_status["active_model"],
+        "gemini_connected": ai_status.get("gemini_reachable", False),
+        "gemini_model": ai_status.get("gemini_model"),
+        "gemini_latency_ms": ai_status.get("gemini_latency_ms"),
+        "available_providers": ai_status.get("available_providers", ["ollama", "gemini"]),
         "ready_for_queries": True
     }
 

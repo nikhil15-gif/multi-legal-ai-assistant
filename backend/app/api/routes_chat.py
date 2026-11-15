@@ -68,7 +68,8 @@ async def process_chat(request: ChatRequest):
         retrieved_sources=retrieved_records,
         target_lang=target_lang,
         jurisdiction_state=request.jurisdiction_state or "National",
-        incident_date=request.incident_date
+        incident_date=request.incident_date,
+        provider=request.ai_provider or "auto"
     )
 
     # 5. Follow up questions
@@ -89,5 +90,6 @@ async def process_chat(request: ChatRequest):
         jurisdiction_state=request.jurisdiction_state or "National",
         incident_date=request.incident_date,
         temporal_warning=generation.get("temporal_warning"),
-        retrieval_mode_used=request.retrieval_mode or "hybrid"
+        retrieval_mode_used=request.retrieval_mode or "hybrid",
+        latency_seconds=generation.get("latency_seconds")
     )

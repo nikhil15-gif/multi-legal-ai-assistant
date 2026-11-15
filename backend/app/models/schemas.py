@@ -22,6 +22,7 @@ class ChatRequest(BaseModel):
     jurisdiction_state: Optional[str] = Field("National", description="Indian state or 'National'")
     incident_date: Optional[str] = Field(None, description="ISO date YYYY-MM-DD or textual date of the incident")
     retrieval_mode: Optional[str] = Field("hybrid", description="'hybrid', 'tfidf', or 'semantic'")
+    ai_provider: Optional[str] = Field("auto", description="'auto', 'gemini', 'ollama', 'dual', 'claude', or 'openai'")
 
 
 class ClaimCitation(BaseModel):
@@ -78,6 +79,7 @@ class ChatResponse(BaseModel):
     incident_date: Optional[str] = None
     temporal_warning: Optional[str] = None
     retrieval_mode_used: Optional[str] = "hybrid"
+    latency_seconds: Optional[float] = None
 
 
 class AmendmentRecord(BaseModel):
@@ -160,6 +162,7 @@ class DocumentAskRequest(BaseModel):
     question: str = Field(..., min_length=1)
     language: Optional[str] = "auto"
     purge_after_answer: Optional[bool] = False
+    ai_provider: Optional[str] = Field("auto", description="'auto', 'gemini', 'ollama'")
 
 
 class DocumentAskResponse(BaseModel):
@@ -170,6 +173,8 @@ class DocumentAskResponse(BaseModel):
     relevant_excerpts: List[str]
     legal_terms_explained: List[Dict[str, str]] = []
     document_purged: bool = False
+    ai_provider: Optional[str] = "ollama"
+    model_used: Optional[str] = None
 
 
 class DocumentSummarizeRequest(BaseModel):
@@ -234,6 +239,11 @@ class AIStatusResponse(BaseModel):
     speech_ready: bool
     speech_message: str
     optional_providers: Dict[str, bool]
+    gemini_configured: Optional[bool] = False
+    gemini_reachable: Optional[bool] = False
+    gemini_model: Optional[str] = "gemini-3-flash-preview"
+    gemini_latency_ms: Optional[float] = None
+    available_providers: Optional[List[str]] = ["ollama", "gemini"]
 
 
 class LanguageItem(BaseModel):

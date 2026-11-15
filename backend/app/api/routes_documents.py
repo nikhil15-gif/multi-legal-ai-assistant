@@ -74,7 +74,8 @@ async def ask_document_question(request: DocumentAskRequest):
         doc_id=request.doc_id,
         question=request.question,
         language=request.language or "auto",
-        purge_after=request.purge_after_answer or False
+        purge_after=request.purge_after_answer or False,
+        provider=request.ai_provider or "auto"
     )
 
     if not result.get("success"):
@@ -87,7 +88,9 @@ async def ask_document_question(request: DocumentAskRequest):
         language=result["language"],
         relevant_excerpts=result["relevant_excerpts"],
         legal_terms_explained=result["legal_terms_explained"],
-        document_purged=result.get("document_purged", False)
+        document_purged=result.get("document_purged", False),
+        ai_provider=result.get("ai_provider", "ollama"),
+        model_used=result.get("model_used")
     )
 
 

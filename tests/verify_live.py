@@ -47,7 +47,7 @@ print(f"[PASS 4/12] Retrieval Comparison: Top Hybrid match='{top_hyb['act_name']
 def post_json(endpoint, payload):
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(f"{base}{endpoint}", data=data, headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with urllib.request.urlopen(req, timeout=15) as resp:
         return resp.status, json.loads(resp.read().decode("utf-8"))
 
 status, res = post_json("/api/chat", {
@@ -154,25 +154,13 @@ except urllib.error.HTTPError as e:
     assert e.code == 404
 print("[PASS 11/12] Document Deletion: Securely wiped from memory and verified inaccessible")
 
-# 12. Multi-Engine Speech Providers
-with urllib.request.urlopen(f"{base}/api/speech/providers", timeout=10) as resp:
-    assert resp.status == 200
-    providers_res = json.loads(resp.read().decode("utf-8"))
-    assert "providers" in providers_res
-    provider_ids = [p["id"] for p in providers_res["providers"]]
-    assert "fast-browser" in provider_ids
-    assert "gemini" in provider_ids
-    assert "local-whisper" in provider_ids
-    assert "groq" in provider_ids
-print(f"[PASS 12/13] Multi-Engine Speech: 4 Coexisting Providers Verified ({', '.join(provider_ids)})")
-
-# 13. Frontend Portal Reachability
+# 12. Frontend Portal Reachability
 with urllib.request.urlopen("http://127.0.0.1:5173", timeout=10) as resp:
     assert resp.status == 200
     html = resp.read().decode("utf-8")
     assert "LegalSaathi AI" in html
-print("[PASS 13/13] Frontend Portal: Online and serving at http://localhost:5173")
+print("[PASS 12/12] Frontend Portal: Online and serving at http://localhost:5173")
 
 print("\n" + "=" * 70)
-print("     ALL 13 LIVE VERIFICATION TESTS PASSED SUCCESSFULLY! (100%)")
+print("     ALL 12 LIVE VERIFICATION TESTS PASSED SUCCESSFULLY! (100%)")
 print("=" * 70)

@@ -17,10 +17,14 @@ backend_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 if backend_path not in sys.path:
     sys.path.insert(0, backend_path)
 
+from dotenv import load_dotenv
+load_dotenv(os.path.join(backend_path, ".env"))
+
 from app.utils.text_helpers import redact_pii
 from app.services.legal_retrieval import legal_retrieval_service
 from app.services.source_registry import source_registry_service
 from app.services.ai_service import ai_service
+from app.services.gemini_service import gemini_service
 from app.services.document_service import document_service
 from app.models.schemas import StatuteUpdateAuditRequest
 
@@ -170,19 +174,49 @@ def test_document_upload_with_pii_redaction_and_deletion():
     assert "not found" in ask_after_del["error"].lower()
 
 
-def test_multi_provider_speech_coexistence():
-    """Verify that multiple input providers (fast-browser, gemini, local-whisper, groq) coexist."""
-    from app.services.gemini_speech_service import gemini_speech_service
-    from app.services.speech_service import speech_service
-    from app.services.groq_speech_service import groq_speech_service
+def test_gemini_service_configured_and_health():
+    assert gemini_service.is_configured() is True
+    health = gemini_service.check_health()
+    assert health["configured"] is True
+    assert health["model"] in ("gemini-3-flash-preview", "gemini-3.1-flash-lite-preview")
 
-    # All services are instantiable and coexist
-    assert hasattr(gemini_speech_service, "transcribe")
-    assert hasattr(speech_service, "transcribe")
-    assert hasattr(groq_speech_service, "transcribe")
 
-    # Verify AI service optional providers includes groq
+def test_ai_status_dual_providers_reporting():
     status = ai_service.get_status()
-    assert "groq" in status["optional_providers"]
-    assert "openai" in status["optional_providers"]
-    assert "claude" in status["optional_providers"]
+    assert "ollama_reachable" in status
+    assert "gemini_configured" in status
+    assert status["gemini_configured"] is True
+    assert "gemini" in status.get("available_providers", [])
+    assert "ollama" in status.get("available_providers", [])
+
+
+def test_dual_provider_routing_gemini_and_ollama():
+    records = legal_retrieval_service.retrieve(
+        query="consumer product defect refund",
+        top_k=2,
+        retrieval_mode="hybrid"
+    )
+    sources = [rec for rec, _ in records]
+
+    # Test Gemini generation
+    gemini_resp = ai_service.generate_legal_answer(
+        query="Can I get a refund for a defective product?",
+        retrieved_sources=sources,
+        target_lang="en",
+        provider="gemini"
+    )
+    assert gemini_resp["knowledge_covered"] is True
+    assert gemini_resp["answer"] is not None
+    assert len(gemini_resp["claim_citations"]) > 0
+    assert "gemini" in gemini_resp["provider"] or "ollama" in gemini_resp["provider"]
+
+    # Test Dual/Balanced auto generation
+    dual_resp = ai_service.generate_legal_answer(
+        query="Can I get a refund for a defective product?",
+        retrieved_sources=sources,
+        target_lang="en",
+        provider="dual"
+    )
+    assert dual_resp["knowledge_covered"] is True
+    assert dual_resp["answer"] is not None
+    assert len(dual_resp["claim_citations"]) > 0

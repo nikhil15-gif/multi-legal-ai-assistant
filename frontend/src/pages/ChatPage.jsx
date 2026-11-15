@@ -47,6 +47,7 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
   const [jurisdictionState, setJurisdictionState] = useState('National');
   const [incidentDate, setIncidentDate] = useState('');
   const [retrievalMode, setRetrievalMode] = useState('hybrid');
+  const [aiProvider, setAiProvider] = useState('auto');
   const [showFilters, setShowFilters] = useState(false);
 
   const endRef = useRef(null);
@@ -98,13 +99,16 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
         priorHistory,
         jurisdictionState,
         incidentDate || null,
-        retrievalMode
+        retrievalMode,
+        aiProvider
       );
       const reply = {
         role: 'assistant',
         content: result.answer,
         language: result.language,
         modelUsed: result.model_used,
+        aiProvider: result.ai_provider,
+        latencySeconds: result.latency_seconds,
         sources: result.sources || [],
         claimCitations: result.claim_citations || [],
         followUpQuestions: result.follow_up_questions || [],
@@ -123,11 +127,7 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
     }
   };
 
-  const voiceStatus = speech.isListening
-    ? `${t.listening} (${speech.provider === 'fast-browser' ? '⚡ Fast Live' : speech.provider === 'groq' ? '🚀 Groq' : speech.provider === 'gemini' ? '☁️ Gemini' : '🖥️ Local'})`
-    : speech.isTranscribing
-    ? t.transcribing
-    : t.voiceReady;
+  const voiceStatus = speech.isListening ? t.listening : speech.isTranscribing ? t.transcribing : t.voiceReady;
 
   return (
     <div className="page-enter mx-auto flex max-w-4xl flex-col py-6">
@@ -170,7 +170,7 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
             <span className="text-[11px] text-slate-500">Determines applicable State laws & IPC vs BNS transition</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* State Selection */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -200,10 +200,29 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
                   className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200 outline-none focus:border-teal-500"
                 />
               </div>
-              <span className="text-[10px] text-slate-500 mt-0.5 block">
+              <span className="text-[10px] text-slate-500 mt-0.5 block truncate">
                 {incidentDate
-                  ? (incidentDate < '2024-07-01' ? '⚠️ Pre-July 2024: Governed by IPC/CrPC' : '✅ Post-July 2024: Governed by BNS/BNSS')
-                  : 'Optional (e.g. for IPC vs BNS distinction)'}
+                  ? (incidentDate < '2024-07-01' ? '⚠️ Pre-July 2024: IPC/CrPC' : '✅ Post-July 2024: BNS/BNSS')
+                  : 'Optional temporal check'}
+              </span>
+            </div>
+
+            {/* AI Engine Selection (Equal Coexistence) */}
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                AI Generation Engine:
+              </label>
+              <select
+                value={aiProvider}
+                onChange={(e) => setAiProvider(e.target.value)}
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200 outline-none focus:border-teal-500 font-medium"
+              >
+                <option value="auto">⚖️ Dual Equal (Flash + Ollama)</option>
+                <option value="gemini">⚡ Google Gemini Flash (~1.5s)</option>
+                <option value="ollama">🦙 Ollama Local (LLaMA 3.1)</option>
+              </select>
+              <span className="text-[10px] text-slate-500 mt-0.5 block truncate">
+                {aiProvider === 'gemini' ? '⚡ Ultra-fast cloud Flash' : aiProvider === 'ollama' ? '🦙 100% offline local' : '⚖️ Fast response with local fallback'}
               </span>
             </div>
 
@@ -217,10 +236,13 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
                 onChange={(e) => setRetrievalMode(e.target.value)}
                 className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200 outline-none focus:border-teal-500"
               >
-                <option value="hybrid">Hybrid (Dense + TF-IDF + Reranker)</option>
-                <option value="tfidf">Baseline TF-IDF Keyword Only</option>
-                <option value="semantic">Dense Multilingual Semantic Only</option>
+                <option value="hybrid">Hybrid (TF-IDF + Dense)</option>
+                <option value="tfidf">TF-IDF Keyword Only</option>
+                <option value="semantic">Dense Semantic Only</option>
               </select>
+              <span className="text-[10px] text-slate-500 mt-0.5 block truncate">
+                Sublinear keyword + subword dense
+              </span>
             </div>
           </div>
         </div>
@@ -255,34 +277,6 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
       )}
 
       <div className="sticky bottom-3 rounded-2xl border border-teal-200 bg-white p-2 shadow-lg dark:border-teal-900 dark:bg-slate-900">
-        <div className="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800 text-xs">
-          <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
-            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 whitespace-nowrap">Voice Mode:</span>
-            {[
-              { id: 'fast-browser', label: '⚡ Fast Live', title: 'Ultra-fast browser live dictation (~50ms latency, zero server delay)' },
-              { id: 'gemini', label: '☁️ Gemini', title: 'Google Gemini multimodal cloud audio STT' },
-              { id: 'local-whisper', label: '🖥️ Local Whisper', title: 'Offline local faster-whisper neural model' },
-              { id: 'groq', label: '🚀 Groq Fast', title: 'Groq Cloud Whisper Large V3' }
-            ].map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => speech.setProvider(p.id)}
-                title={p.title}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${
-                  speech.provider === p.id
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <span className="text-[10px] text-teal-600 dark:text-teal-400 font-medium hidden sm:inline">
-            {speech.provider === 'fast-browser' ? '⚡ Real-time live dictation' : speech.provider === 'groq' ? '🚀 ~300ms cloud audio' : speech.provider === 'gemini' ? '☁️ Multimodal cloud AI' : '🖥️ Offline local neural model'}
-          </span>
-        </div>
         <div className="flex items-end gap-2">
           <VoiceInputButton
             isStarting={speech.isStarting}
@@ -292,7 +286,6 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
             onToggle={speech.isListening ? speech.stopListening : speech.startListening}
             language={currentLang}
             t={t}
-            provider={speech.provider}
           />
           <textarea
             value={input}
