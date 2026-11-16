@@ -250,3 +250,32 @@ class LanguageItem(BaseModel):
     code: str
     name: str
     native_name: str
+
+
+class FeedbackCreateRequest(BaseModel):
+    rating: int = Field(..., ge=1, le=5, description="Star rating between 1 and 5")
+    category: str = Field("General Feedback", description="Category of feedback")
+    comment: str = Field(..., min_length=2, max_length=2000, description="Feedback comment")
+    user_name: Optional[str] = Field("Anonymous Citizen", max_length=100)
+    user_email: Optional[str] = Field(None, max_length=150)
+    language: Optional[str] = Field("en")
+    provider_used: Optional[str] = Field("auto")
+
+
+class FeedbackItem(BaseModel):
+    id: int
+    rating: int
+    category: str
+    comment: str
+    user_name: str
+    user_email: Optional[str] = None
+    language: str
+    provider_used: str
+    created_at: str
+
+
+class FeedbackListResponse(BaseModel):
+    reviews: List[FeedbackItem]
+    total_reviews: int
+    average_rating: float
+    rating_distribution: Dict[int, int]

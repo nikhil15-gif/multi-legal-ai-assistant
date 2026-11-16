@@ -224,3 +224,30 @@ export async function deleteDocument(docId) {
   if (!response.ok) throw new Error(data.detail || `Failed to remove document: ${response.status}`);
   return data;
 }
+
+export async function submitFeedback(feedbackData) {
+  const response = await fetch(`${API_BASE}/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(feedbackData)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || 'Failed to submit review');
+  return data;
+}
+
+export async function fetchFeedbackList(limit = 20, offset = 0, category = null) {
+  const params = new URLSearchParams();
+  if (limit) params.append('limit', limit);
+  if (offset) params.append('offset', offset);
+  if (category && category !== 'All') params.append('category', category);
+  const response = await fetch(`${API_BASE}/feedback?${params.toString()}`);
+  if (!response.ok) throw new Error('Failed to load feedback reviews');
+  return response.json();
+}
+
+export async function fetchFeedbackCategories() {
+  const response = await fetch(`${API_BASE}/feedback/categories`);
+  if (!response.ok) throw new Error('Failed to load feedback categories');
+  return response.json();
+}
