@@ -280,3 +280,17 @@ export async function bookConsultation(bookingData) {
   if (!response.ok) throw new Error(data.detail || 'Failed to submit consultation request');
   return data;
 }
+
+export async function fetchCacheStats() {
+  const response = await fetch(`${API_BASE}/cache/stats`);
+  if (!response.ok) throw new Error('Failed to load cache statistics');
+  return response.json();
+}
+
+export async function clearCacheMemory() {
+  const response = await fetch(`${API_BASE}/cache/clear`, {
+    method: 'POST'
+  });
+  if (!response.ok) throw new Error('Failed to clear cache memory');
+  return response.json();
+}

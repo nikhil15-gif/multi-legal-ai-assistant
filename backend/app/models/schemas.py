@@ -80,6 +80,8 @@ class ChatResponse(BaseModel):
     temporal_warning: Optional[str] = None
     retrieval_mode_used: Optional[str] = "hybrid"
     latency_seconds: Optional[float] = None
+    cached: Optional[bool] = False
+    cache_hit_type: Optional[str] = None
 
 
 class AmendmentRecord(BaseModel):

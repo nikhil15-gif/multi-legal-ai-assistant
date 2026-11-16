@@ -109,6 +109,8 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
         modelUsed: result.model_used,
         aiProvider: result.ai_provider,
         latencySeconds: result.latency_seconds,
+        cached: result.cached,
+        cacheHitType: result.cache_hit_type,
         sources: result.sources || [],
         claimCitations: result.claim_citations || [],
         followUpQuestions: result.follow_up_questions || [],

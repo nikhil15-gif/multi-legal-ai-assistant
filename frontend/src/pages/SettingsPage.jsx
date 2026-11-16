@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import {
   CheckCircle2, Globe2, Moon, RefreshCw, Settings2, Sun, Volume2, Wifi, XCircle,
-  Star, MessageSquare, Send, ThumbsUp, Filter, User, Calendar, MessageCircle
+  Star, MessageSquare, Send, ThumbsUp, Filter, User, Calendar, MessageCircle,
+  Database, Zap, Trash2, Cpu
 } from 'lucide-react';
 import { TRANSLATIONS } from '../services/i18n';
-import { submitFeedback, fetchFeedbackList, fetchFeedbackCategories } from '../services/api';
+import { submitFeedback, fetchFeedbackList, fetchFeedbackCategories, fetchCacheStats, clearCacheMemory } from '../services/api';
 
 export default function SettingsPage({ currentLang, setCurrentLang, theme, toggleTheme, aiStatus, onRefreshAiStatus }) {
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
@@ -35,6 +36,39 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
     'UI & Design',
     'Document Analysis'
   ]);
+
+  // Cache Memory State
+  const [cacheStats, setCacheStats] = useState(null);
+  const [loadingCache, setLoadingCache] = useState(false);
+  const [clearingCache, setClearingCache] = useState(false);
+  const [cacheNotice, setCacheNotice] = useState(null);
+
+  const loadCacheStats = async () => {
+    setLoadingCache(true);
+    try {
+      const data = await fetchCacheStats();
+      setCacheStats(data);
+    } catch (err) {
+      console.warn('Could not load cache statistics:', err);
+    } finally {
+      setLoadingCache(false);
+    }
+  };
+
+  const handleClearCache = async () => {
+    if (!window.confirm('Are you sure you want to clear all cache memory (RAM + SQLite)?')) return;
+    setClearingCache(true);
+    try {
+      await clearCacheMemory();
+      setCacheNotice('Cache memory successfully purged.');
+      await loadCacheStats();
+      setTimeout(() => setCacheNotice(null), 3500);
+    } catch (err) {
+      setCacheNotice('Failed to clear cache: ' + err.message);
+    } finally {
+      setClearingCache(false);
+    }
+  };
 
   const refresh = async () => {
     setChecking(true);
@@ -67,6 +101,7 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
 
   useEffect(() => {
     loadReviews(selectedFilter);
+    loadCacheStats();
     fetchFeedbackCategories()
       .then(res => {
         if (res.categories && res.categories.length) {
@@ -276,6 +311,110 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
           {isReady ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />} {isReady ? t.online : t.offline} · {aiStatus?.message || t.statusOffline}
         </div>
         {notice === 'error' && <p className="mt-2 text-xs text-red-600 dark:text-red-300">{t.statusOffline}</p>}
+      </section>
+
+      {/* Cache Memory & Semantic Acceleration */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+              <Database className="h-5 w-5 text-teal-600" />
+              Cache Memory & Semantic Acceleration
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Dual-layer cache (In-Memory RAM + Persistent SQLite) with semantic similarity matching for instant ~1ms response recall.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={loadCacheStats}
+              disabled={loadingCache}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingCache ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+            <button
+              onClick={handleClearCache}
+              disabled={clearingCache}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {clearingCache ? 'Purging...' : 'Clear Cache'}
+            </button>
+          </div>
+        </div>
+
+        {cacheNotice && (
+          <div className="mt-3 rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs font-medium text-teal-800 dark:bg-teal-950/40 dark:border-teal-800 dark:text-teal-200">
+            {cacheNotice}
+          </div>
+        )}
+
+        {/* Stats Grid */}
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Total Cached</span>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-xl font-extrabold text-slate-900 dark:text-white">
+                {cacheStats?.total_cached_entries ?? 0}
+              </span>
+              <span className="text-[10px] text-slate-400">queries</span>
+            </div>
+            <span className="text-[10px] text-teal-600 dark:text-teal-400 font-medium">
+              RAM: {cacheStats?.memory_cache_size ?? 0} active
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+            <span className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300 block">Total Cache Hits</span>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-xl font-extrabold text-emerald-700 dark:text-emerald-300">
+                {cacheStats?.total_hits ?? 0}
+              </span>
+              <span className="text-[10px] text-emerald-600 dark:text-emerald-400">
+                ({cacheStats?.hit_ratio_percent ?? 0}%)
+              </span>
+            </div>
+            <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
+              ⚡ Exact: {cacheStats?.exact_hits ?? 0} | 🧠 Semantic: {cacheStats?.semantic_hits ?? 0}
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 dark:border-amber-900/50 dark:bg-amber-950/20">
+            <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300 block">Cache Misses</span>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-xl font-extrabold text-amber-700 dark:text-amber-300">
+                {cacheStats?.misses ?? 0}
+              </span>
+              <span className="text-[10px] text-amber-600 dark:text-amber-400">queries</span>
+            </div>
+            <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">
+              Triggered AI inference
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-3.5 dark:border-sky-900/50 dark:bg-sky-950/20">
+            <span className="text-[11px] font-medium text-sky-800 dark:text-sky-300 block">Saved Latency</span>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-xl font-extrabold text-sky-700 dark:text-sky-300">
+                {cacheStats?.saved_latency_seconds ?? 0}s
+              </span>
+              <span className="text-[10px] text-sky-600 dark:text-sky-400">computed</span>
+            </div>
+            <span className="text-[10px] text-sky-700 dark:text-sky-400 font-medium">
+              ~1ms cache response
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-1.5">
+            <Zap className="h-3.5 w-3.5 text-amber-500" />
+            <span>Semantic Similarity Threshold: <strong>≥ 82%</strong> (Token Jaccard + SequenceMatcher)</span>
+          </div>
+          <span className="font-mono text-[10px] opacity-75">SQLite: response_cache.db</span>
+        </div>
       </section>
 
       {/* Voice Transcription Status */}

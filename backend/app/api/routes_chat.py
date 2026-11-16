@@ -4,10 +4,11 @@ Enhanced with claim-level citations, jurisdiction tracking, and temporal validit
 """
 
 from fastapi import APIRouter, HTTPException
-from app.models.schemas import ChatRequest, ChatResponse, SourceCitation
+from app.models.schemas import ChatRequest, ChatResponse, SourceCitation, ClaimCitation
 from app.services.legal_retrieval import legal_retrieval_service
 from app.services.translation_service import translation_service
 from app.services.ai_service import ai_service
+from app.services.cache_service import cache_service
 from app.utils.emergency import detect_emergency
 from app.utils.text_helpers import sanitize_user_text
 from app.utils.logger import logger
@@ -47,7 +48,44 @@ async def process_chat(request: ChatRequest):
     # 2. Check emergency
     emergency_contact = detect_emergency(sanitized_query)
 
-    # 3. Retrieve relevant legal records with Hybrid + Reranker
+    # 3. Cache lookup (Check exact or semantic match before RAG / AI generation)
+    cached_entry = cache_service.get(
+        query=sanitized_query,
+        language=target_lang,
+        jurisdiction=request.jurisdiction_state or "National",
+        incident_date=request.incident_date
+    )
+    if cached_entry:
+        sources_list = [
+            SourceCitation(**s) if isinstance(s, dict) else s
+            for s in cached_entry.get("sources", [])
+        ]
+        claims_list = [
+            ClaimCitation(**c) if isinstance(c, dict) else c
+            for c in cached_entry.get("claim_citations", [])
+        ]
+        return ChatResponse(
+            answer=cached_entry.get("answer", ""),
+            language=target_lang,
+            detected_language=detected_lang,
+            sources=sources_list,
+            claim_citations=claims_list,
+            follow_up_questions=cached_entry.get("follow_up_questions") or translation_service.get_follow_up_questions(target_lang),
+            ai_provider=cached_entry.get("ai_provider", "cache"),
+            model_used=f"{cached_entry.get('model_used', 'AI Engine')} (Cached)",
+            disclaimer=LEGAL_DISCLAIMER,
+            emergency_contact=emergency_contact,
+            knowledge_covered=cached_entry.get("knowledge_covered", True),
+            jurisdiction_state=request.jurisdiction_state or "National",
+            incident_date=request.incident_date,
+            temporal_warning=cached_entry.get("temporal_warning"),
+            retrieval_mode_used=request.retrieval_mode or "hybrid",
+            latency_seconds=cached_entry.get("latency_seconds", 0.001),
+            cached=True,
+            cache_hit_type=cached_entry.get("hit_type", "exact")
+        )
+
+    # 4. Retrieve relevant legal records with Hybrid + Reranker
     scored_records = legal_retrieval_service.retrieve(
         query=sanitized_query,
         top_k=3,
@@ -74,7 +112,7 @@ async def process_chat(request: ChatRequest):
         jurisdiction_state=request.jurisdiction_state
     )
 
-    # 4. Generate AI response with claim-level citations
+    # 5. Generate AI response with claim-level citations
     generation = ai_service.generate_legal_answer(
         query=sanitized_query,
         retrieved_sources=retrieved_records,
@@ -84,8 +122,27 @@ async def process_chat(request: ChatRequest):
         provider=request.ai_provider or "auto"
     )
 
-    # 5. Follow up questions
+    # 6. Follow up questions
     follow_ups = translation_service.get_follow_up_questions(target_lang)
+
+    # 7. Save to Cache Memory for instant repeat/similar query recall
+    if generation.get("answer"):
+        cache_service.set(
+            query=sanitized_query,
+            language=target_lang,
+            jurisdiction=request.jurisdiction_state or "National",
+            incident_date=request.incident_date,
+            response_data={
+                "answer": generation["answer"],
+                "sources": [s.dict() if hasattr(s, "dict") else s for s in citations],
+                "claim_citations": generation.get("claim_citations", []),
+                "follow_up_questions": follow_ups,
+                "ai_provider": generation["provider"],
+                "model_used": generation["model"],
+                "knowledge_covered": generation.get("knowledge_covered", bool(retrieved_records)),
+                "temporal_warning": generation.get("temporal_warning"),
+            }
+        )
 
     return ChatResponse(
         answer=generation["answer"],
@@ -103,5 +160,7 @@ async def process_chat(request: ChatRequest):
         incident_date=request.incident_date,
         temporal_warning=generation.get("temporal_warning"),
         retrieval_mode_used=request.retrieval_mode or "hybrid",
-        latency_seconds=generation.get("latency_seconds")
+        latency_seconds=generation.get("latency_seconds"),
+        cached=False,
+        cache_hit_type=None
     )

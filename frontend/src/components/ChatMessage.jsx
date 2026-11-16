@@ -199,6 +199,11 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
           <div className="flex items-center space-x-2 flex-wrap gap-1">
             <span className="text-xs font-bold text-slate-900 dark:text-white">{t.appName}</span>
+            {message.cached ? (
+              <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 font-semibold px-2 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-800 flex items-center gap-1 shadow-xs">
+                <span>⚡ {message.cacheHitType === 'semantic' ? 'Semantic Cache' : 'Cache Hit'} (~1ms)</span>
+              </span>
+            ) : null}
             {message.aiProvider?.includes('gemini') ? (
               <span className="text-[10px] bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 font-semibold px-2 py-0.5 rounded-full border border-sky-300 dark:border-sky-800 flex items-center gap-1">
                 <span>⚡ Gemini Flash</span>
