@@ -262,6 +262,11 @@ class DocumentService:
 
         return None, "fallback", None
 
+    def _generate_local_response(self, prompt: str, language: str) -> Optional[str]:
+        """Wrapper returning the generated document response string."""
+        response_text, _, _ = self._generate_response(prompt, language)
+        return response_text
+
     def ask_document(self, doc_id: str, question: str, language: str = "en", purge_after: bool = False) -> Dict[str, Any]:
         """Answers a user question grounded strictly in the uploaded document."""
         doc = self.get_document(doc_id)
