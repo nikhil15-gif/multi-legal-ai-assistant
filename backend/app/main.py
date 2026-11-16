@@ -52,6 +52,7 @@ async def root():
         "status": "operational"
     }
 
+@app.get("/health")
 @app.get("/api/health")
 async def health_check():
     """System health check endpoint."""
@@ -75,12 +76,18 @@ async def health_check():
 if __name__ == "__main__":
     import uvicorn
     import sys
+
+    # On Windows, use WindowsSelectorEventLoopPolicy to prevent WinError 64 IOCP connection resets
+    if sys.platform == "win32":
+        import asyncio
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
     # Add backend directory to sys.path
     backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if backend_dir not in sys.path:
         sys.path.insert(0, backend_dir)
 
-    host = os.getenv("HOST", "127.0.0.1")
+    host = os.getenv("HOST", "0.0.0.0")
     port = int(os.getenv("PORT", 8000))
-    logger.info(f"Starting LegalSaathi AI Backend on http://{host}:{port}")
-    uvicorn.run(app, host=host, port=port)
+    logger.info(f"Starting LegalSaathi AI Backend on http://127.0.0.1:{port}")
+    uvicorn.run("app.main:app", host=host, port=port, loop="asyncio", reload=False)

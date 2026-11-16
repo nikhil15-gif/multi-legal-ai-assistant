@@ -18,15 +18,18 @@ class GeminiService:
         self.model = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview").strip()
         self.fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite-preview").strip()
         self.timeout_seconds = int(os.getenv("GEMINI_TIMEOUT_SECONDS", "12"))
+        self._health_cache = None
+        self._health_cache_time = 0
+        self._health_cache_ttl = 30  # Cache health check for 30s to prevent rate limiting
 
     def is_configured(self) -> bool:
         """Returns True if a valid Gemini API key is configured."""
         return bool(self.api_key)
 
-    def check_health(self) -> Dict[str, Any]:
+    def check_health(self, force: bool = False) -> Dict[str, Any]:
         """
-        Fast health check using the Google AI Models metadata endpoint (<500ms).
-        Verifies API key validity, network connectivity, and model availability.
+        Fast health check using the Google AI Models metadata endpoint.
+        Uses in-memory caching to prevent latency spikes and API rate limiting on background polling.
         """
         if not self.is_configured():
             return {
@@ -37,38 +40,70 @@ class GeminiService:
                 "error": "GEMINI_API_KEY is not configured in backend/.env"
             }
 
+        if not force and self._health_cache and (time.time() - self._health_cache_time < self._health_cache_ttl):
+            return self._health_cache
+
         t0 = time.time()
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}"
         try:
             resp = requests.get(
                 url,
                 headers={"x-goog-api-key": self.api_key},
-                timeout=4
+                timeout=7
             )
             latency_ms = round((time.time() - t0) * 1000, 1)
             if resp.status_code == 200:
-                return {
+                result = {
                     "reachable": True,
                     "configured": True,
                     "model": self.model,
                     "latency_ms": latency_ms,
                     "error": None
                 }
-            return {
+                self._health_cache = result
+                self._health_cache_time = time.time()
+                return result
+
+            # Try fallback model
+            fb_url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.fallback_model}"
+            fb_resp = requests.get(fb_url, headers={"x-goog-api-key": self.api_key}, timeout=7)
+            fb_latency = round((time.time() - t0) * 1000, 1)
+            if fb_resp.status_code == 200:
+                result = {
+                    "reachable": True,
+                    "configured": True,
+                    "model": self.fallback_model,
+                    "latency_ms": fb_latency,
+                    "error": None
+                }
+                self._health_cache = result
+                self._health_cache_time = time.time()
+                return result
+
+            result = {
                 "reachable": False,
                 "configured": True,
                 "model": self.model,
                 "latency_ms": latency_ms,
                 "error": f"Gemini API returned status {resp.status_code}"
             }
+            self._health_cache = result
+            self._health_cache_time = time.time()
+            return result
         except Exception as e:
-            return {
+            # If a prior cache exists that was reachable, don't flap to False on temporary read timeout
+            if self._health_cache and self._health_cache.get("reachable"):
+                return self._health_cache
+            result = {
                 "reachable": False,
                 "configured": True,
                 "model": self.model,
                 "latency_ms": None,
                 "error": f"Failed to reach Gemini: {str(e)[:100]}"
             }
+            self._health_cache = result
+            self._health_cache_time = time.time()
+            return result
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
         """
