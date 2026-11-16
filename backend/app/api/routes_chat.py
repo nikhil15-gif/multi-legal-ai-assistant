@@ -55,6 +55,18 @@ async def process_chat(request: ChatRequest):
         jurisdiction_state=request.jurisdiction_state or "National",
         incident_date=request.incident_date
     )
+
+    # Cross-lingual retrieval fallback for regional languages (ta, te, bn, mr, etc.)
+    if not scored_records and target_lang not in ("en", "auto"):
+        translated_query = translation_service.translate_text(sanitized_query, target_lang="en", source_lang=target_lang)
+        if translated_query and translated_query.strip().lower() != sanitized_query.strip().lower():
+            scored_records = legal_retrieval_service.retrieve(
+                query=translated_query,
+                top_k=3,
+                retrieval_mode=request.retrieval_mode or "hybrid",
+                jurisdiction_state=request.jurisdiction_state or "National",
+                incident_date=request.incident_date
+            )
     retrieved_records = [rec for rec, _ in scored_records]
     citations = legal_retrieval_service.build_citations(
         scored_records=scored_records,
