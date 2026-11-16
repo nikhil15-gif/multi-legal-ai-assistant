@@ -51,9 +51,12 @@ class GeminiSpeechService:
             raise ValueError("This answer is too long to read aloud in one request. Copy it or listen to a shorter answer.")
 
         language_code = (language or "en").strip().lower().split("-", 1)[0]
-        language_name = {"en": "English", "hi": "Hindi", "kn": "Kannada"}.get(language_code)
+        language_name = {
+            "en": "English", "hi": "Hindi", "kn": "Kannada",
+            "ta": "Tamil", "te": "Telugu", "bn": "Bengali", "mr": "Marathi"
+        }.get(language_code)
         if not language_name:
-            raise ValueError("Speech playback supports English, Hindi, and Kannada.")
+            raise ValueError("Speech playback supports English, Hindi, Kannada, Tamil, Telugu, Bengali, and Marathi.")
 
         payload = {
             "model": self.tts_model,

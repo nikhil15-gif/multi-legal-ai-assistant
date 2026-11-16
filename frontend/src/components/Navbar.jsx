@@ -92,6 +92,10 @@ export default function Navbar({
                 <option value="en" className="bg-slate-900 text-white">English</option>
                 <option value="hi" className="bg-slate-900 text-white">हिन्दी (Hindi)</option>
                 <option value="kn" className="bg-slate-900 text-white">ಕನ್ನಡ (Kannada)</option>
+                <option value="ta" className="bg-slate-900 text-white">தமிழ் (Tamil)</option>
+                <option value="te" className="bg-slate-900 text-white">తెలుగు (Telugu)</option>
+                <option value="bn" className="bg-slate-900 text-white">বাংলা (Bengali)</option>
+                <option value="mr" className="bg-slate-900 text-white">मराठी (Marathi)</option>
               </select>
             </div>
 

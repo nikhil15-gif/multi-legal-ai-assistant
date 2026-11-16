@@ -12,25 +12,23 @@ from app.services.translation_service import SUPPORTED_LANGUAGES as CHAT_LANGUAG
 
 
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
-SUPPORTED_LANGUAGES = {"en", "hi", "kn"}
+SUPPORTED_LANGUAGES = {"en", "hi", "kn", "ta", "te", "bn", "mr"}
 
 
 class LocalSpeechService:
     _CODE_SWITCH_PROMPT = (
         "Transcribe every spoken word as it is spoken. The speaker may switch between "
-        "English, Hindi, and Kannada. Write English words in Latin script, Hindi in "
-        "Devanagari, and Kannada in Kannada script. Do not translate or omit words."
+        "English, Hindi, Kannada, Tamil, Telugu, Bengali, and Marathi. Write English words in Latin script, "
+        "and Indian languages in their respective native scripts. Do not translate or omit words."
     )
     _SCRIPT_PROMPTS = {
         "en": _CODE_SWITCH_PROMPT,
-        "hi": (
-            "The speaker may switch between Hindi and English. Transcribe Hindi in "
-            "Devanagari and English in Latin script. Do not translate or omit words."
-        ),
-        "kn": (
-            "The speaker may switch between Kannada and English. Transcribe Kannada "
-            "in Kannada script and English in Latin script. Do not translate or omit words."
-        ),
+        "hi": "The speaker may switch between Hindi and English. Transcribe Hindi in Devanagari and English in Latin script.",
+        "kn": "The speaker may switch between Kannada and English. Transcribe Kannada in Kannada script and English in Latin script.",
+        "ta": "The speaker may switch between Tamil and English. Transcribe Tamil in Tamil script and English in Latin script.",
+        "te": "The speaker may switch between Telugu and English. Transcribe Telugu in Telugu script and English in Latin script.",
+        "bn": "The speaker may switch between Bengali and English. Transcribe Bengali in Bengali script and English in Latin script.",
+        "mr": "The speaker may switch between Marathi and English. Transcribe Marathi in Devanagari script and English in Latin script.",
     }
 
     def __init__(self):

@@ -19,7 +19,11 @@ except ImportError:
 SUPPORTED_LANGUAGES = {
     "en": {"name": "English", "native_name": "English"},
     "hi": {"name": "Hindi", "native_name": "हिन्दी"},
-    "kn": {"name": "Kannada", "native_name": "ಕನ್ನಡ"}
+    "kn": {"name": "Kannada", "native_name": "ಕನ್ನಡ"},
+    "ta": {"name": "Tamil", "native_name": "தமிழ்"},
+    "te": {"name": "Telugu", "native_name": "తెలుగు"},
+    "bn": {"name": "Bengali", "native_name": "বাংলা"},
+    "mr": {"name": "Marathi", "native_name": "मराठी"}
 }
 
 # Protected legal regexes that should be preserved during translation
@@ -46,6 +50,26 @@ FOLLOW_UP_TEMPLATES = {
         "ಈ ದೂರು ದಾಖಲಿಸಲು ಯಾವ ನಿರ್ದಿಷ್ಟ ದಾಖಲೆಗಳು ಬೇಕಾಗುತ್ತವೆ?",
         "ಈ ಕಾನೂನು ಪ್ರಕ್ರಿಯೆಗೆ ಎಷ್ಟು ಸಮಯ ಹಿಡಿಯಬಹುದು?",
         "ಈ ಪ್ರಕರಣದಲ್ಲಿ ನನಗೆ ನಾಲ್ಸಾ (NALSA) ವತಿಯಿಂದ ಉಚಿತ ವಕೀಲರ ನೆರವು ಸಿಗುತ್ತದೆಯೇ?"
+    ],
+    "ta": [
+        "இந்த புகாரை பதிவு செய்ய என்ன குறிப்பிட்ட ஆவணங்கள் தேவை?",
+        "இந்த சட்ட நடைமுறைக்கு எவ்வளவு காலம் ஆகும்?",
+        "இந்த விஷயத்தில் நல்சா (NALSA) மூலம் எனக்கு இலவச சட்ட உதவி கிடைக்குமா?"
+    ],
+    "te": [
+        "ఈ ఫిర్యాదు దాఖలు చేయడానికి ఏ నిర్దిష్ట పత్రాలు అవసరం?",
+        "ఈ చట్టపరమైన ప్రక్రియకు ఎంత సమయం పడుతుంది?",
+        "ఈ విషయంలో నాకు నల్సా (NALSA) నుండి ఉచిత న్యాయ సహాయం లభిస్తుందా?"
+    ],
+    "bn": [
+        "এই অভিযোগ দায়ের করতে কী কী নির্দিষ্ট নথি প্রয়োজন?",
+        "এই আইনি প্রক্রিয়ার জন্য আনুমানিক কত সময় লাগতে পারে?",
+        "আমি কি এই বিষয়ে নালসা (NALSA) থেকে বিনামূল্যে আইনি সহায়তা পেতে পারি?"
+    ],
+    "mr": [
+        "ही तक्रार नोंदवण्यासाठी कोणती विशिष्ट कागदपत्रे लागतील?",
+        "या कायदेशीर प्रक्रियेसाठी किती वेळ लागू शकतो?",
+        "मला या प्रकरणात नालसा (NALSA) कडून मोफत कायदेशीर मदत मिळू शकते का?"
     ]
 }
 
@@ -115,21 +139,41 @@ class TranslationService:
 
     def detect_language(self, text: str) -> str:
         """
-        Detects whether text is in Kannada ('kn'), Hindi ('hi'), or English ('en').
+        Detects whether text is in Tamil ('ta'), Telugu ('te'), Bengali ('bn'),
+        Kannada ('kn'), Marathi ('mr'), Hindi ('hi'), or English ('en').
         Uses exact Unicode block scanning.
         """
         if not text:
             return "en"
 
+        tamil_chars = len(re.findall(r"[\u0B80-\u0BFF]", text))
+        telugu_chars = len(re.findall(r"[\u0C00-\u0C7F]", text))
+        bengali_chars = len(re.findall(r"[\u0980-\u09FF]", text))
         kannada_chars = len(re.findall(r"[\u0C80-\u0CFF]", text))
         devanagari_chars = len(re.findall(r"[\u0900-\u097F]", text))
 
-        total_indic = kannada_chars + devanagari_chars
-        if kannada_chars > 0 and kannada_chars >= devanagari_chars:
-            return "kn"
-        elif devanagari_chars > 0 and devanagari_chars > kannada_chars:
-            return "hi"
-        elif self._looks_like_romanized_kannada(text):
+        counts = {
+            "ta": tamil_chars,
+            "te": telugu_chars,
+            "bn": bengali_chars,
+            "kn": kannada_chars,
+            "hi": devanagari_chars,
+        }
+        max_lang, max_count = max(counts.items(), key=lambda item: item[1])
+        if max_count > 0:
+            if max_lang == "hi":
+                # Check for distinctive Marathi words
+                marathi_markers = {
+                    "आहे", "नाही", "काय", "कसे", "कशी", "कसा", "झाले", "करावे", "करावी",
+                    "पोलीस", "तक्रार", "हक्क", "मिळेल", "माझे", "माझी", "माझ्या", "सांगा",
+                    "आहेत", "असेल", "शकतो", "शकते", "पाहिजे", "दिले", "केले"
+                }
+                words = set(text.split())
+                if words.intersection(marathi_markers):
+                    return "mr"
+            return max_lang
+
+        if self._looks_like_romanized_kannada(text):
             return "kn"
         elif self._looks_like_romanized_hindi(text):
             return "hi"
@@ -138,26 +182,45 @@ class TranslationService:
     @staticmethod
     def answer_matches_language(text: str, language: str) -> bool:
         """Check that a generated answer substantially uses the requested script."""
-        if language not in {"hi", "kn"}:
+        script_patterns = {
+            "hi": r"[\u0900-\u097F]",
+            "mr": r"[\u0900-\u097F]",
+            "kn": r"[\u0C80-\u0CFF]",
+            "ta": r"[\u0B80-\u0BFF]",
+            "te": r"[\u0C00-\u0C7F]",
+            "bn": r"[\u0980-\u09FF]"
+        }
+        if language not in script_patterns:
             return True
 
-        pattern = r"[\u0900-\u097F]" if language == "hi" else r"[\u0C80-\u0CFF]"
+        pattern = script_patterns[language]
         target_chars = len(re.findall(pattern, text or ""))
         latin_chars = len(re.findall(r"[a-zA-Z]", text or ""))
         return target_chars >= 3 and target_chars / max(target_chars + latin_chars, 1) >= 0.25
 
     @staticmethod
     def has_native_script(text: str, language: str) -> bool:
-        """Return whether Hindi/Kannada text is actually written in its script."""
-        pattern = r"[\u0900-\u097F]" if language == "hi" else r"[\u0C80-\u0CFF]"
+        """Return whether Indic text is actually written in its script."""
+        script_patterns = {
+            "hi": r"[\u0900-\u097F]",
+            "mr": r"[\u0900-\u097F]",
+            "kn": r"[\u0C80-\u0CFF]",
+            "ta": r"[\u0B80-\u0BFF]",
+            "te": r"[\u0C00-\u0C7F]",
+            "bn": r"[\u0980-\u09FF]"
+        }
+        if language not in script_patterns:
+            return True
+
+        pattern = script_patterns[language]
         target_chars = len(re.findall(pattern, text or ""))
         latin_chars = len(re.findall(r"[a-zA-Z]", text or ""))
         return target_chars >= 2 and target_chars / max(target_chars + latin_chars, 1) >= 0.25
 
     @staticmethod
     def contains_unsupported_script(text: str) -> bool:
-        """Detect alphabetic scripts outside this app's English/Hindi/Kannada support."""
-        supported_script_names = ("LATIN", "DEVANAGARI", "KANNADA")
+        """Detect alphabetic scripts outside this app's supported languages."""
+        supported_script_names = ("LATIN", "DEVANAGARI", "KANNADA", "TAMIL", "TELUGU", "BENGALI")
         return any(
             character.isalpha()
             and not any(script_name in unicodedata.name(character, "") for script_name in supported_script_names)

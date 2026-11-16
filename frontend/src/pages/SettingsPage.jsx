@@ -165,9 +165,15 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
           <Globe2 className="h-5 w-5 text-teal-600" />
           {t.settingsLanguage}
         </h2>
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
-            ['en', 'English'], ['hi', 'हिन्दी'], ['kn', 'ಕನ್ನಡ']
+            ['en', 'English'],
+            ['hi', 'हिन्दी (Hindi)'],
+            ['kn', 'ಕನ್ನಡ (Kannada)'],
+            ['ta', 'தமிழ் (Tamil)'],
+            ['te', 'తెలుగు (Telugu)'],
+            ['bn', 'বাংলা (Bengali)'],
+            ['mr', 'मराठी (Marathi)']
           ].map(([code, label]) => (
             <button
               key={code}
