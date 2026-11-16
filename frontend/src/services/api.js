@@ -251,3 +251,32 @@ export async function fetchFeedbackCategories() {
   if (!response.ok) throw new Error('Failed to load feedback categories');
   return response.json();
 }
+
+export async function fetchLawyers({ query = '', specialization = '', city = '', court = '', legalAid = false } = {}) {
+  const params = new URLSearchParams();
+  if (query) params.append('q', query);
+  if (specialization && specialization !== 'All') params.append('specialization', specialization);
+  if (city && city !== 'All') params.append('city', city);
+  if (court && court !== 'All') params.append('court', court);
+  if (legalAid) params.append('legal_aid', 'true');
+  const response = await fetch(`${API_BASE}/lawyers?${params.toString()}`);
+  if (!response.ok) throw new Error('Failed to fetch lawyers directory');
+  return response.json();
+}
+
+export async function fetchLawyerById(lawyerId) {
+  const response = await fetch(`${API_BASE}/lawyers/${lawyerId}`);
+  if (!response.ok) throw new Error('Failed to load lawyer details');
+  return response.json();
+}
+
+export async function bookConsultation(bookingData) {
+  const response = await fetch(`${API_BASE}/lawyers/consultation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(bookingData)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || 'Failed to submit consultation request');
+  return data;
+}

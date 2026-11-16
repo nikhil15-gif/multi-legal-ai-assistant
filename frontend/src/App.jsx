@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage';
 import ChatPage from './pages/ChatPage';
 import KnowledgePage from './pages/KnowledgePage';
 import DocumentPage from './pages/DocumentPage';
+import LawyersPage from './pages/LawyersPage';
 import AboutPage from './pages/AboutPage';
 import SettingsPage from './pages/SettingsPage';
 import { useTheme } from './hooks/useTheme';
@@ -95,6 +96,12 @@ export default function App() {
         )}
         {currentPage === 'document' && (
           <DocumentPage currentLang={currentLang} />
+        )}
+        {currentPage === 'lawyers' && (
+          <LawyersPage
+            currentLang={currentLang}
+            onStartChatWithPrompt={handleStartChatWithPrompt}
+          />
         )}
         {currentPage === 'about' && (
           <AboutPage currentLang={currentLang} />

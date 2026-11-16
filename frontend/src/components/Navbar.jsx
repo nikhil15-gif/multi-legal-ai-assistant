@@ -1,5 +1,5 @@
 import React from 'react';
-import { Scale, MessageSquare, BookOpen, FileText, Info, Settings, Globe, Moon, Sun, ShieldCheck } from 'lucide-react';
+import { Scale, MessageSquare, BookOpen, FileText, UserCheck, Info, Settings, Globe, Moon, Sun, ShieldCheck } from 'lucide-react';
 import { TRANSLATIONS } from '../services/i18n';
 
 export default function Navbar({
@@ -18,6 +18,7 @@ export default function Navbar({
     { id: 'chat', label: t.navChat, icon: MessageSquare },
     { id: 'knowledge', label: t.navExplorer, icon: BookOpen },
     { id: 'document', label: t.navDocument, icon: FileText },
+    { id: 'lawyers', label: t.navLawyers, icon: UserCheck },
     { id: 'about', label: t.navAbout, icon: Info },
     { id: 'settings', label: t.navSettings, icon: Settings },
   ];

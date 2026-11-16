@@ -17,6 +17,7 @@ from app.api.routes_documents import router as documents_router
 from app.api.routes_ai import router as ai_router
 from app.api.routes_speech import router as speech_router
 from app.api.routes_feedback import router as feedback_router
+from app.api.routes_lawyers import router as lawyers_router
 from app.services.legal_retrieval import legal_retrieval_service
 from app.services.ai_service import ai_service
 from app.utils.logger import logger
@@ -43,6 +44,7 @@ app.include_router(documents_router)
 app.include_router(ai_router)
 app.include_router(speech_router)
 app.include_router(feedback_router)
+app.include_router(lawyers_router)
 
 @app.get("/")
 async def root():

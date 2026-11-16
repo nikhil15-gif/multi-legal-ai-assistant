@@ -279,3 +279,34 @@ class FeedbackListResponse(BaseModel):
     total_reviews: int
     average_rating: float
     rating_distribution: Dict[int, int]
+
+
+class LawyerItem(BaseModel):
+    id: str
+    name: str
+    title: str
+    bar_council_id: str
+    state_bar: str
+    experience_years: int
+    court_of_practice: str
+    city: str
+    state: str
+    specializations: List[str]
+    languages: List[str]
+    phone: str
+    email: str
+    office_address: str
+    rating: float
+    cases_handled: int
+    consultation_fee: str
+    is_legal_aid: bool
+    consultation_modes: List[str]
+    bio: str
+    availability: str
+
+
+class LawyerListResponse(BaseModel):
+    lawyers: List[LawyerItem]
+    total: int
+    available_cities: List[str]
+    available_specializations: List[str]
