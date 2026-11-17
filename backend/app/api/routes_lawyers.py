@@ -33,6 +33,7 @@ def get_lawyers(
     specialization: Optional[str] = Query(None, description="Specialization filter"),
     city: Optional[str] = Query(None, description="City filter"),
     court: Optional[str] = Query(None, description="Court filter"),
+    language: Optional[str] = Query(None, description="Language filter"),
     legal_aid: Optional[bool] = Query(False, description="Filter only NALSA/DLSA legal aid counsels")
 ):
     """Retrieve verified lawyers directory with optional filters."""
@@ -41,6 +42,7 @@ def get_lawyers(
         specialization=specialization,
         city=city,
         court=court,
+        language=language,
         legal_aid_only=bool(legal_aid)
     )
 

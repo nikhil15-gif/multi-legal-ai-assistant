@@ -53,10 +53,11 @@ class GeminiSpeechService:
         language_code = (language or "en").strip().lower().split("-", 1)[0]
         language_name = {
             "en": "English", "hi": "Hindi", "kn": "Kannada",
-            "ta": "Tamil", "te": "Telugu", "bn": "Bengali", "mr": "Marathi"
+            "ta": "Tamil", "te": "Telugu", "bn": "Bengali", "mr": "Marathi",
+            "gu": "Gujarati", "ml": "Malayalam", "pa": "Punjabi", "or": "Odia"
         }.get(language_code)
         if not language_name:
-            raise ValueError("Speech playback supports English, Hindi, Kannada, Tamil, Telugu, Bengali, and Marathi.")
+            raise ValueError("Speech playback supports English, Hindi, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi, and Odia.")
 
         payload = {
             "model": self.tts_model,
@@ -281,6 +282,14 @@ class GeminiSpeechService:
             "en": ["en-IN"],
             "hi": ["hi-IN"],
             "kn": ["kn-IN"],
+            "ta": ["ta-IN"],
+            "te": ["te-IN"],
+            "bn": ["bn-IN"],
+            "mr": ["mr-IN"],
+            "gu": ["gu-IN"],
+            "ml": ["ml-IN"],
+            "pa": ["pa-IN"],
+            "or": ["or-IN"],
         }.get(language, [])
         payload = {
             "model": self.model,

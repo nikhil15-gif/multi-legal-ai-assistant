@@ -15,9 +15,11 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSpecialization, setSelectedSpecialization] = useState('All');
   const [selectedCity, setSelectedCity] = useState('All');
+  const [selectedLanguage, setSelectedLanguage] = useState('All');
   const [legalAidOnly, setLegalAidOnly] = useState(false);
   const [availableCities, setAvailableCities] = useState([]);
   const [availableSpecializations, setAvailableSpecializations] = useState([]);
+  const [availableLanguages, setAvailableLanguages] = useState([]);
 
   // Modal State
   const [bookingLawyer, setBookingLawyer] = useState(null);
@@ -41,11 +43,13 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
         query: searchQuery,
         specialization: selectedSpecialization,
         city: selectedCity,
+        language: selectedLanguage,
         legalAid: legalAidOnly
       });
       setLawyers(data.lawyers || []);
       if (data.available_cities) setAvailableCities(data.available_cities);
       if (data.available_specializations) setAvailableSpecializations(data.available_specializations);
+      if (data.available_languages) setAvailableLanguages(data.available_languages);
     } catch (err) {
       console.warn('Failed to load lawyers:', err);
     } finally {
@@ -55,7 +59,7 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
 
   useEffect(() => {
     loadLawyersData();
-  }, [searchQuery, selectedSpecialization, selectedCity, legalAidOnly]);
+  }, [searchQuery, selectedSpecialization, selectedCity, selectedLanguage, legalAidOnly]);
 
   const handleOpenBooking = (lawyer) => {
     setBookingLawyer(lawyer);
@@ -179,7 +183,7 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
           </div>
 
           {/* City Selector */}
-          <div className="w-full sm:w-48 shrink-0">
+          <div className="w-full sm:w-44 shrink-0">
             <select
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
@@ -188,6 +192,20 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
               <option value="All">{t.lawyersFilterAllCities}</option>
               {availableCities.map((city) => (
                 <option key={city} value={city}>{city}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Language Selector */}
+          <div className="w-full sm:w-44 shrink-0">
+            <select
+              value={selectedLanguage}
+              onChange={(e) => setSelectedLanguage(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-900"
+            >
+              <option value="All">{t.lawyersFilterAllLanguages || 'All Languages'}</option>
+              {availableLanguages.map((lang) => (
+                <option key={lang} value={lang}>{lang}</option>
               ))}
             </select>
           </div>
@@ -248,6 +266,7 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
               setSearchQuery('');
               setSelectedSpecialization('All');
               setSelectedCity('All');
+              setSelectedLanguage('All');
               setLegalAidOnly(false);
             }}
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700"
@@ -309,9 +328,23 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
                     {adv.experience_years} {t.lawyersYears} {t.lawyersExp}
                   </span>
                   <span className="text-slate-400">•</span>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {adv.languages.join(', ')}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {adv.languages.map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        onClick={() => setSelectedLanguage(l)}
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
+                          selectedLanguage === l
+                            ? 'bg-teal-600 text-white shadow-xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-teal-300'
+                        }`}
+                        title={`Filter advocates speaking ${l}`}
+                      >
+                        {l}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Bio snippet */}

@@ -252,12 +252,13 @@ export async function fetchFeedbackCategories() {
   return response.json();
 }
 
-export async function fetchLawyers({ query = '', specialization = '', city = '', court = '', legalAid = false } = {}) {
+export async function fetchLawyers({ query = '', specialization = '', city = '', court = '', language = '', legalAid = false } = {}) {
   const params = new URLSearchParams();
   if (query) params.append('q', query);
   if (specialization && specialization !== 'All') params.append('specialization', specialization);
   if (city && city !== 'All') params.append('city', city);
   if (court && court !== 'All') params.append('court', court);
+  if (language && language !== 'All') params.append('language', language);
   if (legalAid) params.append('legal_aid', 'true');
   const response = await fetch(`${API_BASE}/lawyers?${params.toString()}`);
   if (!response.ok) throw new Error('Failed to fetch lawyers directory');

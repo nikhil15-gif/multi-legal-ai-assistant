@@ -12,13 +12,13 @@ from app.services.translation_service import SUPPORTED_LANGUAGES as CHAT_LANGUAG
 
 
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
-SUPPORTED_LANGUAGES = {"en", "hi", "kn", "ta", "te", "bn", "mr"}
+SUPPORTED_LANGUAGES = {"en", "hi", "kn", "ta", "te", "bn", "mr", "gu", "ml", "pa", "or"}
 
 
 class LocalSpeechService:
     _CODE_SWITCH_PROMPT = (
         "Transcribe every spoken word as it is spoken. The speaker may switch between "
-        "English, Hindi, Kannada, Tamil, Telugu, Bengali, and Marathi. Write English words in Latin script, "
+        "English, Hindi, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi, and Odia. Write English words in Latin script, "
         "and Indian languages in their respective native scripts. Do not translate or omit words."
     )
     _SCRIPT_PROMPTS = {
@@ -29,6 +29,10 @@ class LocalSpeechService:
         "te": "The speaker may switch between Telugu and English. Transcribe Telugu in Telugu script and English in Latin script.",
         "bn": "The speaker may switch between Bengali and English. Transcribe Bengali in Bengali script and English in Latin script.",
         "mr": "The speaker may switch between Marathi and English. Transcribe Marathi in Devanagari script and English in Latin script.",
+        "gu": "The speaker may switch between Gujarati and English. Transcribe Gujarati in Gujarati script and English in Latin script.",
+        "ml": "The speaker may switch between Malayalam and English. Transcribe Malayalam in Malayalam script and English in Latin script.",
+        "pa": "The speaker may switch between Punjabi and English. Transcribe Punjabi in Gurmukhi script and English in Latin script.",
+        "or": "The speaker may switch between Odia and English. Transcribe Odia in Odia script and English in Latin script.",
     }
 
     def __init__(self):
@@ -111,7 +115,7 @@ class LocalSpeechService:
 
     def transcribe(self, audio: bytes, language: str, content_type: Optional[str] = None) -> Tuple[str, str]:
         if language != "auto" and language not in SUPPORTED_LANGUAGES:
-            raise ValueError("Language must be auto, en, hi, or kn.")
+            raise ValueError(f"Language must be auto or one of: {', '.join(sorted(SUPPORTED_LANGUAGES))}")
         if not audio:
             raise ValueError("No audio was received. Please record your question and try again.")
         if len(audio) > MAX_AUDIO_BYTES:

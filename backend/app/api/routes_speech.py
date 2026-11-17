@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/speech", tags=["Voice"])
 
 class SpeechSynthesisRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=7000)
-    language: str = Field("en", pattern="^(en|hi|kn)$")
+    language: str = Field("en", pattern="^(en|hi|kn|ta|te|bn|mr|gu|ml|pa|or)$")
 
 
 @router.post("/synthesize")
@@ -47,7 +47,7 @@ async def synthesize_speech(request: SpeechSynthesisRequest):
 @router.post("/transcribe")
 async def transcribe_audio(
     file: UploadFile = File(...),
-    language: str = Query("auto", pattern="^(auto|en|hi|kn)$"),
+    language: str = Query("auto", pattern="^(auto|en|hi|kn|ta|te|bn|mr|gu|ml|pa|or)$"),
 ):
     """Transcribes a short recording with the configured speech provider."""
     audio = await file.read(MAX_AUDIO_BYTES + 1)
