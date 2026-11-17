@@ -58,28 +58,34 @@ export default function Navbar({
         </div>
       </div>
 
+      {/* Main Taskbar Header */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-3">
-          {/* 1. Logo & Brand */}
+        <div className="flex items-center justify-between min-h-[4.5rem] py-2 gap-3">
+          {/* 1. Logo & Brand with Properly Aligned Subtitle */}
           <div 
-            className="inline-flex items-center gap-2.5 cursor-pointer group shrink-0 select-none mr-2"
+            className="flex items-center gap-3 cursor-pointer group shrink-0 select-none mr-2 sm:mr-4"
             onClick={() => setCurrentPage('home')}
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-md shadow-amber-500/20 group-hover:scale-105 transition-all shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-md shadow-amber-500/20 group-hover:scale-105 transition-all shrink-0">
               <Scale className="w-5 h-5 shrink-0" />
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-cinzel font-bold text-base sm:text-lg tracking-wider text-amber-100 uppercase whitespace-nowrap">
-                {t.appName}
-              </span>
-              <span className="text-[10px] font-mono font-bold bg-amber-950/90 text-amber-300 border border-amber-600/40 px-1.5 py-0.5 rounded tracking-wider shrink-0 hidden xs:inline-block">
-                GAZETTE
-              </span>
+            <div className="flex flex-col justify-center shrink-0">
+              <div className="flex items-center gap-2">
+                <span className="font-cinzel font-bold text-base sm:text-lg tracking-wider text-amber-100 uppercase whitespace-nowrap">
+                  {t.appName}
+                </span>
+                <span className="text-[10px] font-mono font-bold bg-amber-950/90 text-amber-300 border border-amber-600/40 px-1.5 py-0.5 rounded tracking-wider shrink-0">
+                  GAZETTE
+                </span>
+              </div>
+              <p className="font-editorial italic text-[11px] sm:text-xs text-amber-200/80 leading-none mt-1 whitespace-nowrap shrink-0 hidden sm:block">
+                A Multilingual Journal of Citizen Rights & Statutory Law
+              </p>
             </div>
           </div>
 
           {/* 2. Navigation Task Bar (Fixed in header, perfectly aligned icons) */}
-          <nav className="flex items-center space-x-1 overflow-x-auto no-scrollbar py-1">
+          <nav className="flex items-center space-x-1 sm:space-x-1.5 overflow-x-auto no-scrollbar py-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = currentPage === item.id;
@@ -103,7 +109,7 @@ export default function Navbar({
           </nav>
 
           {/* 3. Right Action Controls */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
             {/* Language Selector Dropdown */}
             <div className="relative inline-flex items-center h-9 rounded-lg border border-amber-500/30 bg-slate-900/90 hover:border-amber-400/60 shadow-sm transition-all focus-within:border-amber-400 focus-within:ring-1 focus-within:ring-amber-400/30 shrink-0">
               <Globe className="w-4 h-4 text-amber-400 absolute left-2.5 pointer-events-none shrink-0" />
