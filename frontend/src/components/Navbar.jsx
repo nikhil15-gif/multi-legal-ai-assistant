@@ -78,7 +78,7 @@ export default function Navbar({
                   GAZETTE
                 </span>
               </div>
-              <p className="font-editorial italic text-[11px] sm:text-xs text-amber-200/80 leading-none mt-1 whitespace-nowrap shrink-0 hidden sm:block">
+              <p className="font-editorial italic text-[11px] xl:text-xs text-amber-200/80 leading-none mt-1 whitespace-nowrap shrink-0 hidden xl:block">
                 A Multilingual Journal of Citizen Rights & Statutory Law
               </p>
             </div>
