@@ -60,3 +60,4 @@ backend/models/
 *.swo
 .DS_Store
 Thumbs.db
+push_to_github.bat
