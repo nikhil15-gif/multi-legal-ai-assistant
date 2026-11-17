@@ -1,0 +1,37 @@
+services:
+  # Backend API Web Service
+  - type: web
+    name: legalsaathi-backend
+    env: python
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DEFAULT_AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: HOST
+        value: 0.0.0.0
+      - key: CLEANUP_TEMP_FILES
+        value: "True"
+    disk:
+      name: legalsaathi-data
+      mountPath: /app/data
+      sizeGB: 1
+
+  # Frontend Static Site
+  - type: web
+    name: legalsaathi-frontend
+    env: static
+    region: oregon
+    plan: free
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

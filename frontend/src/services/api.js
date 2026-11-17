@@ -4,7 +4,7 @@
  * PII redaction controls, statute version registry, and retrieval engine comparison.
  */
 
-const API_BASE = '/api';
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 export async function sendChatMessage(
   query,
