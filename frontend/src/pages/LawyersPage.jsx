@@ -114,15 +114,18 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
   return (
     <div className="page-enter mx-auto max-w-6xl space-y-6 py-7">
       {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 dark:border-stone-800 pb-5">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/20 text-amber-500 dark:bg-amber-400/10">
-              <UserCheck className="h-6 w-6" />
+          <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400 font-bold tracking-widest uppercase block">
+            DIRECTORY OF ADVOCATES & LEGAL AID COUNSEL
+          </span>
+          <h1 className="flex items-center gap-2.5 text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 mt-0.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-400/20 text-amber-600 dark:bg-amber-400/10">
+              <UserCheck className="h-5 w-5" />
             </span>
             {t.lawyersTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
+          <p className="mt-1 font-editorial italic text-sm text-stone-500 dark:text-stone-400 max-w-2xl">
             {t.lawyersSubtitle}
           </p>
         </div>

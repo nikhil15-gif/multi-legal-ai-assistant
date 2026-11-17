@@ -133,10 +133,17 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
 
   return (
     <div className="page-enter mx-auto flex max-w-4xl flex-col py-6">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-5 dark:border-slate-800">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-5">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">{t.chatTitle}</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t.chatSubtitle}</p>
+          <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400 font-bold tracking-widest uppercase block">
+            STATUTORY INQUIRY DISPATCH · CITIZEN COUNSEL
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 mt-0.5">
+            {t.chatTitle}
+          </h1>
+          <p className="mt-1 font-editorial italic text-sm text-stone-500 dark:text-stone-400">
+            {t.chatSubtitle}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button

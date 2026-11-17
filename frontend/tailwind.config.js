@@ -7,7 +7,31 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        serif: ['"Playfair Display"', 'Georgia', 'Cambria', 'serif'],
+        editorial: ['"Newsreader"', '"Playfair Display"', 'Georgia', 'serif'],
+        cinzel: ['"Cinzel"', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+      },
       colors: {
+        parchment: {
+          50: '#FDFCF9',
+          100: '#FAF7F2',
+          200: '#F3EFE6',
+          300: '#E8E1D3',
+          400: '#D6CBB8',
+        },
+        ink: {
+          900: '#14171F',
+          950: '#0C0E14',
+        },
+        goldAccent: {
+          300: '#F3D289',
+          400: '#E0B555',
+          500: '#C59B27',
+          600: '#A47B16',
+          700: '#7E5B09',
+        },
         legal: {
           50: '#f0f5fa',
           100: '#e1ecf5',

@@ -24,25 +24,47 @@ export default function Navbar({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-amber-200/10 bg-slate-950/95 text-white shadow-lg shadow-slate-950/20 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-amber-500/20 bg-slate-950/95 text-white shadow-xl shadow-slate-950/30 backdrop-blur-xl">
+      {/* Top Editorial Masthead Strip */}
+      <div className="border-b border-amber-500/15 bg-slate-950 px-4 py-1 text-[10px] tracking-widest text-amber-200/80 hidden sm:block">
+        <div className="max-w-7xl mx-auto flex items-center justify-between font-mono">
+          <div className="flex items-center space-x-2">
+            <span className="font-bold text-amber-400">VOL. XXIV</span>
+            <span>·</span>
+            <span className="uppercase">The Citizen Legal Gazette & Jurisprudence Digest</span>
+            <span>·</span>
+            <span className="text-emerald-400/90 font-sans font-semibold">BHARAT CODEX 2024</span>
+          </div>
+          <div className="flex items-center space-x-3">
+            <span>NALSA: <strong className="text-white">15100</strong> · EMERGENCY: <strong className="text-red-400">112</strong></span>
+            <span>·</span>
+            <span className="text-amber-300">EST. 2024</span>
+          </div>
+        </div>
+      </div>
+
       <div className="nav-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex items-center justify-between h-16 sm:h-20">
           {/* Logo & Brand */}
           <div 
-            className="flex items-center space-x-3 cursor-pointer group"
+            className="flex items-center space-x-3.5 cursor-pointer group"
             onClick={() => setCurrentPage('home')}
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-slate-950/40 group-hover:from-amber-200 group-hover:to-amber-500 transition-colors">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-md shadow-amber-500/20 group-hover:scale-105 transition-all">
               <Scale className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-bold text-lg tracking-tight text-white">{t.appName}</span>
-                <span className="text-[10px] font-medium bg-teal-900 text-teal-300 border border-teal-700/50 px-1.5 py-0.5 rounded">
-                  v1.0
+                <span className="font-cinzel font-bold text-lg sm:text-xl tracking-wider text-amber-100 uppercase drop-shadow-xs">
+                  {t.appName}
+                </span>
+                <span className="text-[10px] font-mono font-bold bg-amber-950/80 text-amber-300 border border-amber-600/40 px-1.5 py-0.5 rounded tracking-wider">
+                  GAZETTE
                 </span>
               </div>
-              <p className="text-xs text-slate-400 hidden sm:block">{t.tagline}</p>
+              <p className="font-editorial italic text-xs text-amber-200/70 hidden sm:block leading-none mt-1">
+                A Multilingual Journal of Citizen Rights & Statutory Law
+              </p>
             </div>
           </div>
 
@@ -55,13 +77,13 @@ export default function Navbar({
                 <button
                   key={item.id}
                   onClick={() => setCurrentPage(item.id)}
-                  className={`flex items-center space-x-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                  className={`relative flex items-center space-x-1.5 px-3.5 py-2 rounded-lg text-xs uppercase tracking-wider font-semibold transition-all ${
                     isActive
-                  ? 'bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-lg shadow-amber-500/10'
+                  ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
                   : 'text-slate-300 hover:bg-white/10 hover:text-amber-100'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5" />
                   <span>{item.label}</span>
                 </button>
               );

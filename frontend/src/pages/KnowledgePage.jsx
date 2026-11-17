@@ -137,14 +137,17 @@ export default function KnowledgePage({ currentLang, onAskAboutTopic }) {
       : record.simplified_explanation;
 
   return (
-    <div className="page-enter mx-auto max-w-6xl space-y-5 py-7">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5 dark:border-slate-800">
+    <div className="page-enter mx-auto max-w-6xl space-y-6 py-7">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-5">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900 dark:text-white">
-            <BookOpen className="h-6 w-6 text-teal-600" />
+          <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400 font-bold tracking-widest uppercase block">
+            OFFICIAL COMPENDIUM · BHARAT STATUTES
+          </span>
+          <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 mt-0.5">
+            <BookOpen className="h-6 w-6 text-amber-600 dark:text-amber-400" />
             {t.explorerTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t.explorerSubtitle}</p>
+          <p className="mt-1 font-editorial italic text-sm text-stone-500 dark:text-stone-400">{t.explorerSubtitle}</p>
         </div>
 
         {/* Tab Switcher */}

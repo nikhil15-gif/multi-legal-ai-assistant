@@ -12,17 +12,19 @@ export default function AboutPage({ currentLang }) {
 
   return (
     <div className="page-enter mx-auto max-w-4xl space-y-6 py-7">
-      <header className="rounded-3xl bg-slate-900 p-7 text-white sm:p-9">
-        <span className="inline-flex items-center gap-2 text-xs font-semibold text-teal-300"><Scale className="h-4 w-4" />{t.tagline}</span>
-        <h1 className="mt-3 text-3xl font-extrabold">{t.aboutTitle}</h1>
-        <p className="mt-2 text-sm text-slate-300">{t.aboutSubtitle}</p>
+      <header className="rounded-2xl border border-amber-900/30 bg-slate-950 p-7 text-white sm:p-9 shadow-xl">
+        <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
+          <Scale className="h-4 w-4" />{t.tagline}
+        </span>
+        <h1 className="mt-3 font-serif text-3xl sm:text-4xl font-bold text-stone-100">{t.aboutTitle}</h1>
+        <p className="mt-2 font-editorial italic text-base text-stone-300/90">{t.aboutSubtitle}</p>
       </header>
       <div className="grid gap-4 sm:grid-cols-3">
         {cards.map(({ icon: Icon, title, text, colour }) => (
-          <article key={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <span className={`inline-flex rounded-xl p-2.5 ${colour}`}><Icon className="h-5 w-5" /></span>
-            <h2 className="mt-4 font-bold text-slate-900 dark:text-white">{title}</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{text}</p>
+          <article key={title} className="editorial-card rounded-xl border border-stone-200/90 bg-white p-6 shadow-sm dark:border-stone-800 dark:bg-slate-900/90">
+            <span className={`inline-flex rounded-lg p-2.5 ${colour}`}><Icon className="h-5 w-5" /></span>
+            <h2 className="mt-4 font-serif text-lg font-bold text-stone-900 dark:text-stone-100">{title}</h2>
+            <p className="mt-2 text-xs leading-relaxed text-stone-600 dark:text-stone-300 font-sans">{text}</p>
           </article>
         ))}
       </div>

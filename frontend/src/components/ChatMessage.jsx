@@ -190,42 +190,44 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
 
   return (
     <div className="flex items-start space-x-3 mb-6 animate-fade-in">
-      <div className="w-8 h-8 rounded-lg bg-teal-600 flex-shrink-0 flex items-center justify-center text-white shadow-sm mt-1">
-        <Scale className="w-4 h-4" />
+      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 flex-shrink-0 flex items-center justify-center text-slate-950 shadow-md shadow-amber-500/20 mt-0.5 border border-amber-300/40">
+        <Scale className="w-5 h-5" />
       </div>
 
-      <div className="flex-1 max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl rounded-tl-sm p-4 sm:p-5 shadow-sm space-y-4">
+      <div className="flex-1 max-w-3xl editorial-card bg-white dark:bg-slate-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl rounded-tl-xs p-4 sm:p-6 shadow-sm space-y-4">
         {/* Header / Meta */}
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+        <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800 pb-2.5">
           <div className="flex items-center space-x-2 flex-wrap gap-1">
-            <span className="text-xs font-bold text-slate-900 dark:text-white">{t.appName}</span>
+            <span className="font-cinzel text-xs font-bold text-stone-900 dark:text-stone-100 tracking-wider uppercase">
+              {t.appName}
+            </span>
             {message.cached ? (
-              <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 font-semibold px-2 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-800 flex items-center gap-1 shadow-xs">
-                <span>⚡ {message.cacheHitType === 'semantic' ? 'Semantic Cache' : 'Cache Hit'} (~1ms)</span>
+              <span className="text-[10px] bg-amber-50 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 font-mono font-bold px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700/60 flex items-center gap-1 shadow-2xs">
+                <span>⚡ {message.cacheHitType === 'semantic' ? 'SEMANTIC CACHE' : 'CACHE HIT'} (~1ms)</span>
               </span>
             ) : null}
             {message.aiProvider?.includes('gemini') ? (
-              <span className="text-[10px] bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 font-semibold px-2 py-0.5 rounded-full border border-sky-300 dark:border-sky-800 flex items-center gap-1">
+              <span className="text-[10px] bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 font-semibold px-2 py-0.5 rounded border border-sky-300 dark:border-sky-800 flex items-center gap-1">
                 <span>⚡ Gemini Flash</span>
                 {message.latencySeconds && <span className="font-mono text-[9px] opacity-80">({message.latencySeconds}s)</span>}
               </span>
             ) : message.aiProvider?.includes('ollama') ? (
-              <span className="text-[10px] bg-purple-50 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 font-semibold px-2 py-0.5 rounded-full border border-purple-300 dark:border-purple-800 flex items-center gap-1">
+              <span className="text-[10px] bg-purple-50 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 font-semibold px-2 py-0.5 rounded border border-purple-300 dark:border-purple-800 flex items-center gap-1">
                 <span>🦙 Ollama Local</span>
                 {message.latencySeconds && <span className="font-mono text-[9px] opacity-80">({message.latencySeconds}s)</span>}
               </span>
             ) : modelLabel ? (
-              <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
+              <span className="text-[10px] bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 px-2 py-0.5 rounded border border-stone-200 dark:border-stone-700 font-mono">
                 {modelLabel}
               </span>
             ) : null}
             {message.language && (
-              <span className="text-[10px] bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400 px-2 py-0.5 rounded-full uppercase font-medium">
+              <span className="text-[10px] bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 px-2 py-0.5 rounded uppercase font-mono font-bold">
                 {message.language}
               </span>
             )}
             {message.retrievalModeUsed && (
-              <span className="text-[10px] bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded-full font-mono">
+              <span className="text-[10px] bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-400 px-2 py-0.5 rounded font-mono border border-amber-200/60 dark:border-amber-900/40">
                 {message.retrievalModeUsed}
               </span>
             )}

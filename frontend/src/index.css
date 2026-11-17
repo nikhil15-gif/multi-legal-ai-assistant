@@ -18,6 +18,55 @@
 }
 
 @layer utilities {
+  .editorial-masthead {
+    border-top: 1px solid rgba(197, 155, 39, 0.25);
+    border-bottom: 2px solid rgba(197, 155, 39, 0.4);
+    letter-spacing: 0.18em;
+  }
+
+  .editorial-double-rule {
+    position: relative;
+    border-top: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    padding-top: 2px;
+    margin: 1.5rem 0;
+    opacity: 0.25;
+  }
+
+  .editorial-card {
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dark .editorial-card {
+    border: 1px solid rgba(51, 65, 85, 0.6);
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+  }
+
+  .editorial-card:hover {
+    border-color: rgba(197, 155, 39, 0.45);
+    box-shadow: 0 12px 30px -4px rgba(197, 155, 39, 0.08), 0 4px 10px rgba(0, 0, 0, 0.04);
+  }
+
+  .editorial-stamp {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid currentColor;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 700;
+  }
+
+  .editorial-quote {
+    position: relative;
+    padding-left: 1.5rem;
+    border-left: 3px solid #c59b27;
+    font-family: 'Newsreader', 'Playfair Display', Georgia, serif;
+    font-style: italic;
+  }
+
   .app-frame {
     background-image:
       radial-gradient(circle at 4% 18%, rgb(20 184 166 / 0.08), transparent 28rem),
