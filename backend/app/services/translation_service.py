@@ -23,7 +23,11 @@ SUPPORTED_LANGUAGES = {
     "ta": {"name": "Tamil", "native_name": "தமிழ்"},
     "te": {"name": "Telugu", "native_name": "తెలుగు"},
     "bn": {"name": "Bengali", "native_name": "বাংলা"},
-    "mr": {"name": "Marathi", "native_name": "मराठी"}
+    "mr": {"name": "Marathi", "native_name": "मराठी"},
+    "gu": {"name": "Gujarati", "native_name": "ગુજરાતી"},
+    "ml": {"name": "Malayalam", "native_name": "മലയാളം"},
+    "pa": {"name": "Punjabi", "native_name": "ਪੰਜਾਬੀ"},
+    "or": {"name": "Odia", "native_name": "ଓଡ଼ିଆ"}
 }
 
 # Protected legal regexes that should be preserved during translation
@@ -70,6 +74,26 @@ FOLLOW_UP_TEMPLATES = {
         "ही तक्रार नोंदवण्यासाठी कोणती विशिष्ट कागदपत्रे लागतील?",
         "या कायदेशीर प्रक्रियेसाठी किती वेळ लागू शकतो?",
         "मला या प्रकरणात नालसा (NALSA) कडून मोफत कायदेशीर मदत मिळू शकते का?"
+    ],
+    "gu": [
+        "આ ફરિયાદ નોંધાવવા માટે કયા ચોક્કસ દસ્તાવેજોની જરૂર પડશે?",
+        "આ કાયદાકીય પ્રક્રિયામાં કેટલો સમય લાગી શકે છે?",
+        "શું મને આ બાબતમાં નાલસા (NALSA) તરફથી મફત કાનૂની સહાય મળી શકે છે?"
+    ],
+    "ml": [
+        "ഈ പരാതി ഫയൽ ചെയ്യാൻ ഏതൊക്കെ നിർദ്ദിഷ്ട രേഖകൾ ആവശ്യമാണ്?",
+        "ഈ നിയമപരമായ നടപടിക്രമങ്ങൾക്ക് എത്ര സമയമെടുക്കും?",
+        "ഈ വിഷയത്തിൽ നൽസയിൽ (NALSA) നിന്ന് എനിക്ക് സൗജന്യ നിയമസഹായം ലഭിക്കുമോ?"
+    ],
+    "pa": [
+        "ਇਸ ਸ਼ਿਕਾਇਤ ਨੂੰ ਦਰਜ ਕਰਨ ਲਈ ਕਿਹੜੇ ਖਾਸ ਦਸਤਾਵੇਜ਼ਾਂ ਦੀ ਲੋੜ ਹੈ?",
+        "ਇਸ ਕਾਨੂੰਨੀ ਪ੍ਰਕਿਰਿਆ ਵਿੱਚ ਕਿੰਨਾ ਸਮਾਂ ਲੱਗ ਸਕਦਾ ਹੈ?",
+        "ਕੀ ਮੈਨੂੰ ਇਸ ਮਾਮਲੇ ਵਿੱਚ ਨਾਲਸਾ (NALSA) ਵੱਲੋਂ ਮੁਫ਼ਤ ਕਾਨੂੰਨੀ ਸਹਾਇਤਾ ਮਿਲ ਸਕਦੀ ਹੈ?"
+    ],
+    "or": [
+        "ଏହି ଅଭିଯୋଗ ଦାଖଲ କରିବା ପାଇଁ କେଉଁ ନିର୍ଦ୍ଦିଷ୍ଟ ଦଲିଲ ଆବଶ୍ୟକ?",
+        "ଏହି ଆଇନଗତ ପ୍ରକ୍ରିୟା ପାଇଁ କେତେ ସମୟ ଲାଗିପାରେ?",
+        "ମୋତେ ଏହି ବିଷୟରେ ନାଲସା (NALSA) ଠାରୁ ମାଗଣା ଆଇନଗତ ସହାୟତା ମିଳିପାରିବ କି?"
     ]
 }
 
@@ -140,7 +164,8 @@ class TranslationService:
     def detect_language(self, text: str) -> str:
         """
         Detects whether text is in Tamil ('ta'), Telugu ('te'), Bengali ('bn'),
-        Kannada ('kn'), Marathi ('mr'), Hindi ('hi'), or English ('en').
+        Kannada ('kn'), Marathi ('mr'), Hindi ('hi'), Gujarati ('gu'),
+        Malayalam ('ml'), Punjabi ('pa'), Odia ('or'), or English ('en').
         Uses exact Unicode block scanning.
         """
         if not text:
@@ -151,6 +176,10 @@ class TranslationService:
         bengali_chars = len(re.findall(r"[\u0980-\u09FF]", text))
         kannada_chars = len(re.findall(r"[\u0C80-\u0CFF]", text))
         devanagari_chars = len(re.findall(r"[\u0900-\u097F]", text))
+        gujarati_chars = len(re.findall(r"[\u0A80-\u0AFF]", text))
+        malayalam_chars = len(re.findall(r"[\u0D00-\u0D7F]", text))
+        gurmukhi_chars = len(re.findall(r"[\u0A00-\u0A7F]", text))
+        odia_chars = len(re.findall(r"[\u0B00-\u0B7F]", text))
 
         counts = {
             "ta": tamil_chars,
@@ -158,6 +187,10 @@ class TranslationService:
             "bn": bengali_chars,
             "kn": kannada_chars,
             "hi": devanagari_chars,
+            "gu": gujarati_chars,
+            "ml": malayalam_chars,
+            "pa": gurmukhi_chars,
+            "or": odia_chars,
         }
         max_lang, max_count = max(counts.items(), key=lambda item: item[1])
         if max_count > 0:
@@ -188,7 +221,11 @@ class TranslationService:
             "kn": r"[\u0C80-\u0CFF]",
             "ta": r"[\u0B80-\u0BFF]",
             "te": r"[\u0C00-\u0C7F]",
-            "bn": r"[\u0980-\u09FF]"
+            "bn": r"[\u0980-\u09FF]",
+            "gu": r"[\u0A80-\u0AFF]",
+            "ml": r"[\u0D00-\u0D7F]",
+            "pa": r"[\u0A00-\u0A7F]",
+            "or": r"[\u0B00-\u0B7F]"
         }
         if language not in script_patterns:
             return True
@@ -207,7 +244,11 @@ class TranslationService:
             "kn": r"[\u0C80-\u0CFF]",
             "ta": r"[\u0B80-\u0BFF]",
             "te": r"[\u0C00-\u0C7F]",
-            "bn": r"[\u0980-\u09FF]"
+            "bn": r"[\u0980-\u09FF]",
+            "gu": r"[\u0A80-\u0AFF]",
+            "ml": r"[\u0D00-\u0D7F]",
+            "pa": r"[\u0A00-\u0A7F]",
+            "or": r"[\u0B00-\u0B7F]"
         }
         if language not in script_patterns:
             return True
@@ -220,7 +261,10 @@ class TranslationService:
     @staticmethod
     def contains_unsupported_script(text: str) -> bool:
         """Detect alphabetic scripts outside this app's supported languages."""
-        supported_script_names = ("LATIN", "DEVANAGARI", "KANNADA", "TAMIL", "TELUGU", "BENGALI")
+        supported_script_names = (
+            "LATIN", "DEVANAGARI", "KANNADA", "TAMIL", "TELUGU",
+            "BENGALI", "GUJARATI", "MALAYALAM", "GURMUKHI", "ORIYA"
+        )
         return any(
             character.isalpha()
             and not any(script_name in unicodedata.name(character, "") for script_name in supported_script_names)

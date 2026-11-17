@@ -21,6 +21,10 @@ export default function Navbar({
     te: { home: 'హోమ్', chat: 'చాట్', knowledge: 'చట్టాలు', document: 'పత్రాలు', lawyers: 'న్యాయవాదులు', about: 'గురించి', settings: 'సెట్టింగ్‌లు' },
     bn: { home: 'হোম', chat: 'চ্যাট', knowledge: 'আইন', document: 'নথি', lawyers: 'আইনজীবী', about: 'সম্পর্কে', settings: 'সেটিংস' },
     mr: { home: 'मुख्यपृष्ठ', chat: 'चॅट', knowledge: 'कायदे', document: 'दस्तऐवज', lawyers: 'वकील', about: 'माहिती', settings: 'सेटिंग्ज' },
+    gu: { home: 'હોમ', chat: 'ચેટ', knowledge: 'કાયદા', document: 'દસ્તાવેજો', lawyers: 'વકીલો', about: 'વિગત', settings: 'સેટિંગ્સ' },
+    ml: { home: 'ഹോം', chat: 'ചാറ്റ്', knowledge: 'നിയമങ്ങൾ', document: 'രേഖകൾ', lawyers: 'വക്കീലന്മാർ', about: 'വിവരം', settings: 'ക്രമീകരണങ്ങൾ' },
+    pa: { home: 'ਮੁੱਖ ਪੰਨਾ', chat: 'ਗੱਲਬਾਤ', knowledge: 'ਕਾਨੂੰਨ', document: 'ਦਸਤਾਵੇਜ਼', lawyers: 'ਵਕੀਲ', about: 'ਜਾਣਕਾਰੀ', settings: 'ਸੈਟਿੰਗਾਂ' },
+    or: { home: 'ମୂଳପୃଷ୍ଠା', chat: 'ଚାଟ୍', knowledge: 'ନିୟମାବଳୀ', document: 'ଦଲିଲ', lawyers: 'ଓକିଲ', about: 'ବିବରଣୀ', settings: 'ସେଟିଂସ' },
   };
 
   const getLabel = (id) => {
@@ -127,6 +131,10 @@ export default function Navbar({
                 <option value="te" className="bg-slate-950 text-slate-100">తెలుగు (Telugu)</option>
                 <option value="bn" className="bg-slate-950 text-slate-100">বাংলা (Bengali)</option>
                 <option value="mr" className="bg-slate-950 text-slate-100">मराठी (Marathi)</option>
+                <option value="gu" className="bg-slate-950 text-slate-100">ગુજરાતી (Gujarati)</option>
+                <option value="ml" className="bg-slate-950 text-slate-100">മലയാളം (Malayalam)</option>
+                <option value="pa" className="bg-slate-950 text-slate-100">ਪੰਜਾਬੀ (Punjabi)</option>
+                <option value="or" className="bg-slate-950 text-slate-100">ଓଡ଼ିଆ (Odia)</option>
               </select>
               <ChevronDown className="w-3.5 h-3.5 text-amber-400/70 absolute right-2 pointer-events-none" />
             </div>

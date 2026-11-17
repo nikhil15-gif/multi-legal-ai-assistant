@@ -181,7 +181,11 @@ class AIService:
             "ta": "MANDATORY RESPONSE LANGUAGE: Tamil (தமிழ் script). Write every heading, explanation, and next step in clear Tamil. Official Act names, Section numbers, and URLs can be kept in English.",
             "te": "MANDATORY RESPONSE LANGUAGE: Telugu (తెలుగు script). Write every heading, explanation, and next step in clear Telugu. Official Act names, Section numbers, and URLs can be kept in English.",
             "bn": "MANDATORY RESPONSE LANGUAGE: Bengali (বাংলা script). Write every heading, explanation, and next step in clear Bengali. Official Act names, Section numbers, and URLs can be kept in English.",
-            "mr": "MANDATORY RESPONSE LANGUAGE: Marathi (मराठी/देवनागरी script). Write every heading, explanation, and next step in clear Marathi. Official Act names, Section numbers, and URLs can be kept in English."
+            "mr": "MANDATORY RESPONSE LANGUAGE: Marathi (मराठी/देवनागरी script). Write every heading, explanation, and next step in clear Marathi. Official Act names, Section numbers, and URLs can be kept in English.",
+            "gu": "MANDATORY RESPONSE LANGUAGE: Gujarati (ગુજરાતી script). Write every heading, explanation, and next step in clear Gujarati. Official Act names, Section numbers, and URLs can be kept in English.",
+            "ml": "MANDATORY RESPONSE LANGUAGE: Malayalam (മലയാളം script). Write every heading, explanation, and next step in clear Malayalam. Official Act names, Section numbers, and URLs can be kept in English.",
+            "pa": "MANDATORY RESPONSE LANGUAGE: Punjabi (ਪੰਜਾਬੀ/ਗੁਰਮੁਖੀ script). Write every heading, explanation, and next step in clear Punjabi. Official Act names, Section numbers, and URLs can be kept in English.",
+            "or": "MANDATORY RESPONSE LANGUAGE: Odia (ଓଡ଼ିଆ script). Write every heading, explanation, and next step in clear Odia. Official Act names, Section numbers, and URLs can be kept in English."
         }.get(target_lang, "Respond in simple English.")
 
         date_prompt_ctx = f"Incident Date: {incident_date}" if incident_date else "Incident Date: Not specified by user"
@@ -389,6 +393,46 @@ Write your entire answer strictly in the required Target Language script! Do NOT
                 "1. **मोफत कायदेशीर मदत:** राष्ट्रीय विधी सेवा प्राधिकरणाच्या (NALSA) २४x७ हेल्पलाइन **15100** वर संपर्क साधा.\n"
                 "2. **वकिलांचा सल्ला:** आपल्या जिल्ह्यातील जिल्हा विधी सेवा प्राधिकरण (DLSA) किंवा पात्र वकिलांशी संपर्क साधा.\n"
                 "3. **अधिकृत पोर्टल:** न्याय विभागाचे अधिकृत पोर्टल [doj.gov.in](https://doj.gov.in) पहा."
+            )
+        elif target_lang == "gu":
+            return (
+                "### ⚠️ કાનૂની માહિતી સૂચના: આ વિષય ડેટાબેઝમાં સામેલ નથી\n\n"
+                "**અમારા ચકાસાયેલ કાનૂની ડેટાબેઝમાં આ ચોક્કસ પ્રશ્ન માટે કોઈ કાનૂની કલમ ઉપલબ્ધ નથી.**\n\n"
+                "ખોટી માહિતીથી બચવા માટે, લીગલસાથી કાલ્પનિક કલમો કે કાયદાઓ બનાવતું નથી.\n\n"
+                "**યોગ્ય અને ચકાસાયેલ પગલાં:**\n"
+                "1. **મફત સરકારી કાનૂની સહાય:** રાષ્ટ્રીય કાનૂની સેવા સત્તામંડળ (NALSA) ની 24x7 હેલ્પલાઇન **15100** પર સંપર્ક કરો.\n"
+                "2. **વકીલ પરામર્શ:** તમારા જિલ્લા કાનૂની સેવા સત્તામંડળ (DLSA) અથવા યોગ્ય વકીલની સલાહ લો.\n"
+                "3. **ન્યાય વિભાગ પોર્ટલ:** સત્તાવાર વેબસાઇટ [doj.gov.in](https://doj.gov.in) ની મુલાકાત લો."
+            )
+        elif target_lang == "ml":
+            return (
+                "### ⚠️ നിയമ വിവര അറിയിപ്പ്: ഈ വിഷയം ഡാറ്റാബേസിൽ ലഭ്യമല്ല\n\n"
+                "**ഞങ്ങളുടെ പരിശോധിച്ച നിയമപരമായ ഡാറ്റാബേസിൽ ഈ നിർദ്ദിഷ്ട സാഹചര്യത്തിന് പ്രസക്തമായ വകുപ്പുകൾ ലഭ്യമല്ല.**\n\n"
+                "തെറ്റായ വിവരങ്ങൾ ഒഴിവാക്കാൻ ലീഗൽസാഥി സാങ്കൽപ്പിക നിയമങ്ങളോ വകുപ്പുകളോ സൃഷ്ടിക്കുന്നില്ല.\n\n"
+                "**ശുപാർശ ചെയ്യുന്ന ഔദ്യോഗിക തുടർനടപടികൾ:**\n"
+                "1. **സൗജന്യ നിയമസഹായം:** ദേശീയ നിയമ സേവന അതോറിറ്റിയുടെ (NALSA) 24x7 ഹെൽപ്പ് ലൈനായ **15100** ൽ ബന്ധപ്പെടുക.\n"
+                "2. **അഭിഭാഷക ഉപദേശം:** ജില്ലാ ലീഗൽ സർവീസസ് അതോറിറ്റിയെയോ (DLSA) യോഗ്യനായ ഒരു അഭിഭാഷകനെയോ സമീപിക്കുക.\n"
+                "3. **ഔദ്യോഗിക പോർട്ടൽ:** നിയമ വകുപ്പിന്റെ ഔദ്യോഗിക വെബ്സൈറ്റ് [doj.gov.in](https://doj.gov.in) സന്ദർശിക്കുക."
+            )
+        elif target_lang == "pa":
+            return (
+                "### ⚠️ ਕਾਨੂੰਨੀ ਜਾਣਕਾਰੀ ਨੋਟਿਸ: ਇਹ ਵਿਸ਼ਾ ਡੇਟਾਬੇਸ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ ਹੈ\n\n"
+                "**ਸਾਡੇ ਪ੍ਰਮਾਣਿਤ ਕਾਨੂੰਨੀ ਡੇਟਾਬੇਸ ਵਿੱਚ ਇਸ ਵਿਸ਼ੇਸ਼ ਸਵਾਲ ਲਈ ਕੋਈ ਧਾਰਾ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।**\n\n"
+                "ਗਲਤ ਜਾਣਕਾਰੀ ਤੋਂ ਬਚਣ ਲਈ, ਲੀਗਲਸਾਥੀ ਕੋਈ ਮਨਘੜਤ ਧਾਰਾਵਾਂ ਜਾਂ ਕਾਨੂੰਨ ਪੈਦਾ ਨਹੀਂ ਕਰਦਾ।\n\n"
+                "**ਸਹੀ ਅਤੇ ਅਧਿਕਾਰਤ ਕਦਮ:**\n"
+                "1. **ਮੁਫ਼ਤ ਸਰਕਾਰੀ ਕਾਨੂੰਨੀ ਸਹਾਇਤਾ:** ਰਾਸ਼ਟਰੀ ਕਾਨੂੰਨੀ ਸੇਵਾਵਾਂ ਅਥਾਰਟੀ (NALSA) ਦੀ 24x7 ਹੈਲਪਲਾਈਨ **15100** 'ਤੇ ਸੰਪਰਕ ਕਰੋ।\n"
+                "2. **ਵਕੀਲ ਸਲਾਹ:** ਆਪਣੇ ਜ਼ਿਲ੍ਹਾ ਕਾਨੂੰਨੀ ਸੇਵਾਵਾਂ ਅਥਾਰਟੀ (DLSA) ਜਾਂ ਯੋਗ ਵਕੀਲ ਨਾਲ ਸਲਾਹ ਕਰੋ।\n"
+                "3. **ਨਿਆਂ ਵਿਭਾਗ ਪੋਰਟਲ:** ਅਧਿਕਾਰਤ ਵੈੱਬਸਾਈਟ [doj.gov.in](https://doj.gov.in) ਦੇਖੋ।"
+            )
+        elif target_lang == "or":
+            return (
+                "### ⚠️ ଆଇନଗତ ସୂଚନା ନୋଟିସ୍: ଏହି ବିଷୟ ଡାଟାବେସରେ ଅନ୍ତର୍ଭୁକ୍ତ ନୁହେଁ\n\n"
+                "**ଆମର ଯାଞ୍ଚ ହୋଇଥିବା ଆଇନଗତ ଡାଟାବେସରେ ଏହି ନିର୍ଦ୍ଦିଷ୍ଟ ପରିସ୍ଥିତି ପାଇଁ କୌଣସି ଧାରା ଉପଲବ୍ଧ ନାହିଁ।**\n\n"
+                "ଭୁଲ୍ ସୂଚନା ରୋକିବା ପାଇଁ ଲିଗାଲସାଥୀ କୌଣସି କାଳ୍ପନିକ ଆଇନ ବା ଧାରା ତିଆରି କରେ ନାହିଁ।\n\n"
+                "**ସୁପାରିଶ କରାଯାଇଥିବା ସରକାରୀ ପଦକ୍ଷେପ:**\n"
+                "1. **ମାଗଣା ଆଇନଗତ ସହାୟତା:** ଜାତୀୟ ଆଇନ ସେବା ପ୍ରାଧିକରଣ (NALSA) ର 24x7 ହେଲ୍ପଲାଇନ୍ **15100** ରେ ଯୋଗାଯୋଗ କରନ୍ତୁ।\n"
+                "2. **ଆଇନଜୀବୀ ପରାମର୍ଶ:** ନିକଟସ୍ଥ ଜିଲ୍ଲା ଆଇନ ସେବା ପ୍ରାଧିକରଣ (DLSA) ବା ଯୋଗ୍ୟ ଓକିଲଙ୍କ ପରାମର୍ଶ ନିଅନ୍ତୁ।\n"
+                "3. **ଅଫିସିଆଲ୍ ପୋର୍ଟାଲ୍:** ଆଇନ ବିଭାଗର ଅଫିସିଆଲ୍ ପୋର୍ଟାଲ୍ [doj.gov.in](https://doj.gov.in) ପରିଦର୍ଶନ କରନ୍ତୁ।"
             )
 
         return (

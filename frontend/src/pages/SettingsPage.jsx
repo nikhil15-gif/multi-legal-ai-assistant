@@ -209,7 +209,11 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
             ['ta', 'தமிழ் (Tamil)'],
             ['te', 'తెలుగు (Telugu)'],
             ['bn', 'বাংলা (Bengali)'],
-            ['mr', 'मराठी (Marathi)']
+            ['mr', 'मराठी (Marathi)'],
+            ['gu', 'ગુજરાતી (Gujarati)'],
+            ['ml', 'മലയാളം (Malayalam)'],
+            ['pa', 'ਪੰਜਾਬੀ (Punjabi)'],
+            ['or', 'ଓଡ଼ିଆ (Odia)']
           ].map(([code, label]) => (
             <button
               key={code}
