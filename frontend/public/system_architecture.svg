@@ -1,0 +1,247 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1120" width="1300" height="1120">
+  <defs>
+    <style>
+      .bg { fill: #0a0d14; }
+      .header-title { font-family: 'Cinzel', 'Georgia', serif; font-size: 26px; font-weight: bold; fill: #ffffff; letter-spacing: 1px; }
+      .header-sub { font-family: 'Segoe UI', -apple-system, sans-serif; font-size: 13px; fill: #8b949e; }
+      .layer-bg { fill: #111622; stroke: #232d3f; stroke-width: 1.5; rx: 8px; }
+      .layer-label { font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700; fill: #d4af37; letter-spacing: 0.5px; }
+      .comp-box { fill: #1a2234; stroke: #384865; stroke-width: 1.2; rx: 6px; }
+      .comp-box:hover { fill: #222d44; stroke: #58a6ff; }
+      .comp-title { font-family: 'Segoe UI', -apple-system, sans-serif; font-size: 12px; font-weight: 600; fill: #f0f6fc; }
+      .comp-detail { font-family: 'Segoe UI', -apple-system, sans-serif; font-size: 10px; fill: #8b949e; }
+      .conn-line { stroke: #58a6ff; stroke-width: 1.6; stroke-dasharray: 4,4; fill: none; }
+      .conn-solid { stroke: #388bfd; stroke-width: 1.8; fill: none; }
+      .cache-box { fill: #102a1e; stroke: #2ea043; stroke-width: 1.4; rx: 6px; }
+      .cache-title { font-family: 'Segoe UI', sans-serif; font-size: 12px; font-weight: 700; fill: #3fb950; }
+      .arrow { fill: #58a6ff; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3fb950" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1300" height="1120" class="bg" />
+
+  <!-- Header Banner -->
+  <g transform="translate(50, 45)">
+    <text x="0" y="0" class="header-title">🏛️ MULTI-LEGAL AI ASSISTANT — SYSTEM ARCHITECTURE</text>
+    <text x="0" y="24" class="header-sub">Production Blueprint: Presentation, Dual-Tier Cache Memory, Hybrid RAG, Verification & LLM Synthesis</text>
+  </g>
+
+  <!-- Layer 1: Presentation Layer -->
+  <g transform="translate(50, 95)">
+    <rect width="1200" height="120" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">1. PRESENTATION LAYER (React 19 + Tailwind CSS + Editorial Gazette System)</text>
+    
+    <g transform="translate(20, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Landing & Gazette UI</text>
+      <text x="14" y="45" class="comp-detail">Broadside Hero, Edition Bar</text>
+    </g>
+    <g transform="translate(215, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Legal Chat & Voice</text>
+      <text x="14" y="45" class="comp-detail">Bilingual, Speech Synthesis</text>
+    </g>
+    <g transform="translate(410, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Document Analyzer</text>
+      <text x="14" y="45" class="comp-detail">OCR Tesseract, PyMuPDF</text>
+    </g>
+    <g transform="translate(605, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Advocate Directory</text>
+      <text x="14" y="45" class="comp-detail">Consultations, Legal Aid</text>
+    </g>
+    <g transform="translate(800, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Statute Registry UI</text>
+      <text x="14" y="45" class="comp-detail">India Code Version Browser</text>
+    </g>
+    <g transform="translate(995, 42)">
+      <rect width="185" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Cache & Health Audit</text>
+      <text x="14" y="45" class="comp-detail">Hit Rates, Latency Stats</text>
+    </g>
+  </g>
+
+  <!-- Layer 2: API Gateway Layer -->
+  <g transform="translate(50, 235)">
+    <rect width="1200" height="100" class="layer-bg" />
+    <text x="20" y="26" class="layer-label">2. API & APPLICATION GATEWAY (FastAPI Asynchronous Gateway)</text>
+    
+    <g transform="translate(20, 38)">
+      <rect width="220" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">POST /api/chat</text>
+      <text x="12" y="38" class="comp-detail">Citizen Queries + Auto-Lang</text>
+    </g>
+    <g transform="translate(260, 38)">
+      <rect width="220" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">GET/POST /api/cache/*</text>
+      <text x="12" y="38" class="comp-detail">Hit Metrics, Clear & Inspect</text>
+    </g>
+    <g transform="translate(500, 38)">
+      <rect width="220" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">POST /api/documents/*</text>
+      <text x="12" y="38" class="comp-detail">Multi-format Clause Extraction</text>
+    </g>
+    <g transform="translate(740, 38)">
+      <rect width="220" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">POST /api/voice/transcribe</text>
+      <text x="12" y="38" class="comp-detail">Faster-Whisper STT Server</text>
+    </g>
+    <g transform="translate(980, 38)">
+      <rect width="200" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">GET /api/system/status</text>
+      <text x="12" y="38" class="comp-detail">Ollama, DB & Engine Health</text>
+    </g>
+  </g>
+
+  <!-- Layer 3: Guardrails & Layer 4: Dual Cache Side by Side -->
+  <g transform="translate(50, 355)">
+    <!-- Guardrails -->
+    <rect width="530" height="150" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">3. GUARDRAILS & INTENT FILTER</text>
+    <g transform="translate(20, 42)">
+      <rect width="490" height="42" class="comp-box" />
+      <text x="14" y="20" class="comp-title">Cross-Lingual Language Detection</text>
+      <text x="14" y="34" class="comp-detail">Auto-detects Devanagari (hi), Kannada (kn), English (en)</text>
+    </g>
+    <g transform="translate(20, 94)">
+      <rect width="490" height="42" class="comp-box" />
+      <text x="14" y="20" class="comp-title">Emergency Filter & Injection Defense</text>
+      <text x="14" y="34" class="comp-detail">Instant routing to NALSA 15100, 112 Police, 1930 Cyber Fraud</text>
+    </g>
+
+    <!-- Dual-Tier Cache Memory -->
+    <g transform="translate(560, 0)">
+      <rect width="640" height="150" class="layer-bg" />
+      <text x="20" y="28" class="layer-label">4. DUAL-TIER CACHE MEMORY SYSTEM</text>
+      <g transform="translate(20, 42)">
+        <rect width="285" height="94" class="cache-box" />
+        <text x="14" y="24" class="cache-title">⚡ Tier 1: In-Memory LRU Cache</text>
+        <text x="14" y="44" class="comp-detail">Capacity: 256 responses</text>
+        <text x="14" y="62" class="comp-detail">Speed: &lt; 1 ms access time</text>
+        <text x="14" y="80" class="comp-detail">O(1) hash table lookup</text>
+      </g>
+      <g transform="translate(325, 42)">
+        <rect width="295" height="94" class="cache-box" />
+        <text x="14" y="24" class="cache-title">💾 Tier 2: Persistent SQLite DB</text>
+        <text x="14" y="44" class="comp-detail">Database: backend/data/response_cache.db</text>
+        <text x="14" y="62" class="comp-detail">Semantic Match: Jaccard + Sequence &gt;= 0.82</text>
+        <text x="14" y="80" class="comp-detail">Persistent across server restarts</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Layer 5: Hybrid RAG & Verification Engine -->
+  <g transform="translate(50, 525)">
+    <rect width="1200" height="160" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">5. HYBRID RETRIEVAL (RAG) & VERIFICATION ENGINE</text>
+    
+    <g transform="translate(20, 42)">
+      <rect width="270" height="100" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Lexical TF-IDF Search</text>
+      <text x="14" y="46" class="comp-detail">Subword n-gram tokenization</text>
+      <text x="14" y="66" class="comp-detail">Legal Concept Graph matching</text>
+      <text x="14" y="86" class="comp-detail">Weight: α = 0.55</text>
+    </g>
+    <g transform="translate(310, 42)">
+      <rect width="270" height="100" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Cross-Lingual Embeddings</text>
+      <text x="14" y="46" class="comp-detail">IndicBERT &amp; MiniLM Dense vectors</text>
+      <text x="14" y="66" class="comp-detail">Cross-script semantic similarity</text>
+      <text x="14" y="86" class="comp-detail">Weight: 1 - α = 0.45</text>
+    </g>
+    <g transform="translate(600, 42)">
+      <rect width="270" height="100" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Domain-Aware Reranker</text>
+      <text x="14" y="46" class="comp-detail">State vs National jurisdiction filter</text>
+      <text x="14" y="66" class="comp-detail">Temporal validity (BNS vs IPC dates)</text>
+      <text x="14" y="86" class="comp-detail">Exact Section matching boost (+30%)</text>
+    </g>
+    <g transform="translate(890, 42)">
+      <rect width="290" height="100" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Strict No-Coverage Gating</text>
+      <text x="14" y="46" class="comp-detail">Zero ungrounded hallucinations</text>
+      <text x="14" y="66" class="comp-detail">Explicit out-of-scope disclaimer</text>
+      <text x="14" y="86" class="comp-detail">Official India Code Source Links</text>
+    </g>
+  </g>
+
+  <!-- Layer 6: AI Synthesis & Translation -->
+  <g transform="translate(50, 705)">
+    <rect width="1200" height="140" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">6. INTELLIGENCE & MULTILINGUAL SYNTHESIS ENGINE</text>
+    
+    <g transform="translate(20, 42)">
+      <rect width="270" height="80" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Google Gemini 2.5 Flash API</text>
+      <text x="14" y="44" class="comp-detail">Primary reasoning provider</text>
+      <text x="14" y="64" class="comp-detail">Grounded legal advice synthesis</text>
+    </g>
+    <g transform="translate(310, 42)">
+      <rect width="270" height="80" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Local Offline Ollama LLM</text>
+      <text x="14" y="44" class="comp-detail">Llama-3 / Mistral-7B fallback</text>
+      <text x="14" y="64" class="comp-detail">Air-gapped &amp; offline resilience</text>
+    </g>
+    <g transform="translate(600, 42)">
+      <rect width="270" height="80" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Neural Translation Fallback</text>
+      <text x="14" y="44" class="comp-detail">Deep-Translator / IndicMT</text>
+      <text x="14" y="64" class="comp-detail">Guarantees reply in user's script</text>
+    </g>
+    <g transform="translate(890, 42)">
+      <rect width="290" height="80" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Faster-Whisper Speech-to-Text</text>
+      <text x="14" y="44" class="comp-detail">ONNX Runtime / CTranslate2</text>
+      <text x="14" y="64" class="comp-detail">Multilingual voice transcription</text>
+    </g>
+  </g>
+
+  <!-- Layer 7: Persistence & Data Storage -->
+  <g transform="translate(50, 865)">
+    <rect width="1200" height="120" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">7. KNOWLEDGE BASE & PERSISTENCE LAYER (backend/data/)</text>
+    
+    <g transform="translate(20, 42)">
+      <rect width="220" height="60" class="comp-box" />
+      <text x="12" y="24" class="comp-title">verified_legal_kb.json</text>
+      <text x="12" y="44" class="comp-detail">16+ Indian statutes &amp; sections</text>
+    </g>
+    <g transform="translate(260, 42)">
+      <rect width="220" height="60" class="comp-box" />
+      <text x="12" y="24" class="comp-title">statute_sources.json</text>
+      <text x="12" y="44" class="comp-detail">Official India Code URL Registry</text>
+    </g>
+    <g transform="translate(500, 42)">
+      <rect width="220" height="60" class="cache-box" />
+      <text x="12" y="24" class="cache-title">response_cache.db</text>
+      <text x="12" y="44" class="comp-detail">SQLite queries, hits &amp; hashes</text>
+    </g>
+    <g transform="translate(740, 42)">
+      <rect width="220" height="60" class="comp-box" />
+      <text x="12" y="24" class="comp-title">feedback.db</text>
+      <text x="12" y="44" class="comp-detail">Citizen ratings &amp; audit metrics</text>
+    </g>
+    <g transform="translate(980, 42)">
+      <rect width="200" height="60" class="comp-box" />
+      <text x="12" y="24" class="comp-title">consultations.db</text>
+      <text x="12" y="44" class="comp-detail">Advocate appointments &amp; aid</text>
+    </g>
+  </g>
+
+  <!-- Connective Arrows -->
+  <line x1="250" y1="215" x2="250" y2="235" class="conn-solid" marker-end="url(#arrow)" />
+  <line x1="250" y1="335" x2="250" y2="355" class="conn-solid" marker-end="url(#arrow)" />
+  <line x1="580" y1="430" x2="610" y2="430" class="conn-solid" marker-end="url(#arrow-green)" />
+  <line x1="880" y1="505" x2="880" y2="525" class="conn-solid" marker-end="url(#arrow)" />
+  <line x1="650" y1="685" x2="650" y2="705" class="conn-solid" marker-end="url(#arrow)" />
+  <line x1="650" y1="845" x2="650" y2="865" class="conn-solid" marker-end="url(#arrow)" />
+</svg>

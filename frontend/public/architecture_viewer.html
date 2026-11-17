@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Architecture & Runtime Blueprint — Multi-Legal AI Assistant</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --bg: #07090e;
+      --card-bg: #0f141f;
+      --border: #232d3f;
+      --primary: #d4af37;
+      --primary-light: #f3e5ab;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #238636;
+      --blue: #58a6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Masthead */
+    .top-strip {
+      background: #04060a;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+      padding: 6px 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--primary-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* Main Header Bar */
+    header {
+      background: #0b0f19;
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d4af37, #aa820a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #07090e;
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+    }
+
+    .brand-text h1 {
+      font-family: 'Cinzel', serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+    }
+
+    .brand-text p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      background: #07090e;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-btn.active {
+      background: #1f293d;
+      color: var(--primary-light);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Actions */
+    .action-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      background: #161b22;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      background: #232d3f;
+      border-color: #58a6ff;
+      color: #fff;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #d4af37, #997508);
+      color: #000;
+      font-weight: 700;
+      border: none;
+    }
+
+    .btn-gold:hover {
+      background: linear-gradient(135deg, #f3e5ab, #d4af37);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
+    }
+
+    /* Interactive Controls Toolbar */
+    .control-toolbar {
+      background: #0a0e17;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.85rem;
+    }
+
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zoom-btn {
+      background: #141b27;
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.15s;
+    }
+
+    .zoom-btn:hover {
+      background: #232d3f;
+      color: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .zoom-level {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      min-width: 50px;
+      text-align: center;
+      color: var(--primary-light);
+    }
+
+    /* Main Showcase Canvas Viewport */
+    .viewport {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at center, #101522 0%, #06080d 100%);
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 30px 20px 60px;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .viewport:active {
+      cursor: grabbing;
+    }
+
+    .canvas-stage {
+      transform-origin: top center;
+      transition: transform 0.15s ease-out;
+      display: flex;
+      justify-content: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      border-radius: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      background: #0a0d14;
+      overflow: hidden;
+      max-width: 1320px;
+      width: 100%;
+    }
+
+    .canvas-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 85vh;
+    }
+
+    .canvas-stage img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .view-panel {
+      display: none;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .view-panel.active {
+      display: flex;
+    }
+
+    /* Presentation Talking Points Drawer */
+    .talking-points {
+      background: #0a0e17;
+      border-top: 1px solid var(--border);
+      padding: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .point-card {
+      background: #111622;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      transition: border-color 0.2s;
+    }
+
+    .point-card:hover {
+      border-color: var(--primary);
+    }
+
+    .point-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .point-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .point-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Fullscreen Mode */
+    body.fullscreen .top-strip,
+    body.fullscreen header,
+    body.fullscreen .talking-points {
+      display: none;
+    }
+
+    body.fullscreen .control-toolbar {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 100;
+      border-radius: 8px;
+      background: rgba(11, 15, 25, 0.9);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+      border: 1px solid var(--primary);
+    }
+
+    /* Floating Helper Pill */
+    .helper-pill {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 21, 34, 0.85);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      padding: 6px 16px;
+      border-radius: 30px;
+      font-size: 0.75rem;
+      color: var(--primary-light);
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Masthead Gazette Strip -->
+  <div class="top-strip">
+    <div>🏛️ Department of Architecture &amp; System Engineering • Gazette Edition 2024</div>
+    <div>Live Verification Ready • Dual-Tier Cache Enabled (<1ms) • 16+ Curated Acts</div>
+  </div>
+
+  <!-- Primary Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">⚖️</div>
+      <div class="brand-text">
+        <h1>Multi-Legal AI Assistant</h1>
+        <p>Production Architecture &amp; Execution Blueprint — Presentation View</p>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('arch')">
+        🏛️ 7-Tier Architecture
+      </button>
+      <button class="tab-btn" onclick="switchTab('seq')">
+        ⚡ Data Flow Sequence
+      </button>
+      <button class="tab-btn" onclick="switchTab('raster')">
+        🖼️ High-Res PNG View
+      </button>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-group">
+      <button class="btn btn-gold" onclick="downloadCurrentPNG()">
+        📥 Download PNG
+      </button>
+      <button class="btn" onclick="downloadCurrentSVG()">
+        📄 Download SVG
+      </button>
+      <a href="http://localhost:5173" target="_blank" class="btn">
+        🚀 Live App
+      </a>
+    </div>
+  </header>
+
+  <!-- Interactive Controls Toolbar -->
+  <div class="control-toolbar">
+    <div class="zoom-controls">
+      <span style="color: var(--text-muted); font-size: 0.8rem; margin-right: 4px;">Display Scale:</span>
+      <button class="zoom-btn" onclick="zoom(-0.1)" title="Zoom Out (Ctrl -)">−</button>
+      <span class="zoom-level" id="zoom-indicator">100%</span>
+      <button class="zoom-btn" onclick="zoom(0.1)" title="Zoom In (Ctrl +)">+</button>
+      <button class="btn" style="padding: 4px 10px; font-size: 0.75rem;" onclick="resetZoom()">
+        ↺ Fit Screen
+      </button>
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+      <button class="btn" style="font-size: 0.75rem;" onclick="toggleFullscreen()" id="fs-btn">
+        🖥️ Presentation Fullscreen
+      </button>
+      <button class="btn" style="font-size: 0.75rem;" onclick="togglePoints()" id="points-btn">
+        📋 Presentation Talking Points
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Viewport Canvas -->
+  <main class="viewport" id="viewport">
+    <div class="canvas-stage" id="stage">
+      
+      <!-- TAB 1: 7-TIER ARCHITECTURE SVG -->
+      <div class="view-panel active" id="panel-arch">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1120" width="1300" height="1120">
+  <defs>
+    <style>
+      .bg { fill: #0a0d14; }
+      .header-title { font-family: 'Cinzel', 'Georgia', serif; font-size: 26px; font-weight: bold; fill: #ffffff; letter-spacing: 1px; }
+      .header-sub { font-family: 'Segoe UI', -apple-system, sans-serif; font-size: 13px; fill: #8b949e; }
+      .layer-bg { fill: #111622; stroke: #232d3f; stroke-width: 1.5; rx: 8px; }
+      .layer-label { font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700; fill: #d4af37; letter-spacing: 0.5px; }
+      .comp-box { fill: #1a2234; stroke: #384865; stroke-width: 1.2; rx: 6px; }
+      .comp-box:hover { fill: #222d44; stroke: #58a6ff; }
+      .comp-title { font-family: 'Segoe UI', -apple-system, sans-serif; font-size: 12px; font-weight: 600; fill: #f0f6fc; }
+      .comp-detail { font-family: 'Segoe UI', -apple-system, sans-serif; font-size: 10px; fill: #8b949e; }
+      .conn-line { stroke: #58a6ff; stroke-width: 1.6; stroke-dasharray: 4,4; fill: none; }
+      .conn-solid { stroke: #388bfd; stroke-width: 1.8; fill: none; }
+      .cache-box { fill: #102a1e; stroke: #2ea043; stroke-width: 1.4; rx: 6px; }
+      .cache-title { font-family: 'Segoe UI', sans-serif; font-size: 12px; font-weight: 700; fill: #3fb950; }
+      .arrow { fill: #58a6ff; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3fb950" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1300" height="1120" class="bg" />
+
+  <!-- Header Banner -->
+  <g transform="translate(50, 45)">
+    <text x="0" y="0" class="header-title">🏛️ MULTI-LEGAL AI ASSISTANT — SYSTEM ARCHITECTURE</text>
+    <text x="0" y="24" class="header-sub">Production Blueprint: Presentation, Dual-Tier Cache Memory, Hybrid RAG, Verification & LLM Synthesis</text>
+  </g>
+
+  <!-- Layer 1: Presentation Layer -->
+  <g transform="translate(50, 95)">
+    <rect width="1200" height="120" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">1. PRESENTATION LAYER (React 19 + Tailwind CSS + Editorial Gazette System)</text>
+    
+    <g transform="translate(20, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Landing & Gazette UI</text>
+      <text x="14" y="45" class="comp-detail">Broadside Hero, Edition Bar</text>
+    </g>
+    <g transform="translate(215, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Legal Chat & Voice</text>
+      <text x="14" y="45" class="comp-detail">Bilingual, Speech Synthesis</text>
+    </g>
+    <g transform="translate(410, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Document Analyzer</text>
+      <text x="14" y="45" class="comp-detail">OCR Tesseract, PyMuPDF</text>
+    </g>
+    <g transform="translate(605, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Advocate Directory</text>
+      <text x="14" y="45" class="comp-detail">Consultations, Legal Aid</text>
+    </g>
+    <g transform="translate(800, 42)">
+      <rect width="180" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Statute Registry UI</text>
+      <text x="14" y="45" class="comp-detail">India Code Version Browser</text>
+    </g>
+    <g transform="translate(995, 42)">
+      <rect width="185" height="60" class="comp-box" />
+      <text x="14" y="25" class="comp-title">Cache & Health Audit</text>
+      <text x="14" y="45" class="comp-detail">Hit Rates, Latency Stats</text>
+    </g>
+  </g>
+
+  <!-- Layer 2: API Gateway Layer -->
+  <g transform="translate(50, 235)">
+    <rect width="1200" height="100" class="layer-bg" />
+    <text x="20" y="26" class="layer-label">2. API & APPLICATION GATEWAY (FastAPI Asynchronous Gateway)</text>
+    
+    <g transform="translate(20, 38)">
+      <rect width="220" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">POST /api/chat</text>
+      <text x="12" y="38" class="comp-detail">Citizen Queries + Auto-Lang</text>
+    </g>
+    <g transform="translate(260, 38)">
+      <rect width="220" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">GET/POST /api/cache/*</text>
+      <text x="12" y="38" class="comp-detail">Hit Metrics, Clear & Inspect</text>
+    </g>
+    <g transform="translate(500, 38)">
+      <rect width="220" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">POST /api/documents/*</text>
+      <text x="12" y="38" class="comp-detail">Multi-format Clause Extraction</text>
+    </g>
+    <g transform="translate(740, 38)">
+      <rect width="220" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">POST /api/voice/transcribe</text>
+      <text x="12" y="38" class="comp-detail">Faster-Whisper STT Server</text>
+    </g>
+    <g transform="translate(980, 38)">
+      <rect width="200" height="48" class="comp-box" />
+      <text x="12" y="22" class="comp-title">GET /api/system/status</text>
+      <text x="12" y="38" class="comp-detail">Ollama, DB & Engine Health</text>
+    </g>
+  </g>
+
+  <!-- Layer 3: Guardrails & Layer 4: Dual Cache Side by Side -->
+  <g transform="translate(50, 355)">
+    <!-- Guardrails -->
+    <rect width="530" height="150" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">3. GUARDRAILS & INTENT FILTER</text>
+    <g transform="translate(20, 42)">
+      <rect width="490" height="42" class="comp-box" />
+      <text x="14" y="20" class="comp-title">Cross-Lingual Language Detection</text>
+      <text x="14" y="34" class="comp-detail">Auto-detects Devanagari (hi), Kannada (kn), English (en)</text>
+    </g>
+    <g transform="translate(20, 94)">
+      <rect width="490" height="42" class="comp-box" />
+      <text x="14" y="20" class="comp-title">Emergency Filter & Injection Defense</text>
+      <text x="14" y="34" class="comp-detail">Instant routing to NALSA 15100, 112 Police, 1930 Cyber Fraud</text>
+    </g>
+
+    <!-- Dual-Tier Cache Memory -->
+    <g transform="translate(560, 0)">
+      <rect width="640" height="150" class="layer-bg" />
+      <text x="20" y="28" class="layer-label">4. DUAL-TIER CACHE MEMORY SYSTEM</text>
+      <g transform="translate(20, 42)">
+        <rect width="285" height="94" class="cache-box" />
+        <text x="14" y="24" class="cache-title">⚡ Tier 1: In-Memory LRU Cache</text>
+        <text x="14" y="44" class="comp-detail">Capacity: 256 responses</text>
+        <text x="14" y="62" class="comp-detail">Speed: &lt; 1 ms access time</text>
+        <text x="14" y="80" class="comp-detail">O(1) hash table lookup</text>
+      </g>
+      <g transform="translate(325, 42)">
+        <rect width="295" height="94" class="cache-box" />
+        <text x="14" y="24" class="cache-title">💾 Tier 2: Persistent SQLite DB</text>
+        <text x="14" y="44" class="comp-detail">Database: backend/data/response_cache.db</text>
+        <text x="14" y="62" class="comp-detail">Semantic Match: Jaccard + Sequence &gt;= 0.82</text>
+        <text x="14" y="80" class="comp-detail">Persistent across server restarts</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Layer 5: Hybrid RAG & Verification Engine -->
+  <g transform="translate(50, 525)">
+    <rect width="1200" height="160" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">5. HYBRID RETRIEVAL (RAG) & VERIFICATION ENGINE</text>
+    
+    <g transform="translate(20, 42)">
+      <rect width="270" height="100" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Lexical TF-IDF Search</text>
+      <text x="14" y="46" class="comp-detail">Subword n-gram tokenization</text>
+      <text x="14" y="66" class="comp-detail">Legal Concept Graph matching</text>
+      <text x="14" y="86" class="comp-detail">Weight: α = 0.55</text>
+    </g>
+    <g transform="translate(310, 42)">
+      <rect width="270" height="100" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Cross-Lingual Embeddings</text>
+      <text x="14" y="46" class="comp-detail">IndicBERT &amp; MiniLM Dense vectors</text>
+      <text x="14" y="66" class="comp-detail">Cross-script semantic similarity</text>
+      <text x="14" y="86" class="comp-detail">Weight: 1 - α = 0.45</text>
+    </g>
+    <g transform="translate(600, 42)">
+      <rect width="270" height="100" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Domain-Aware Reranker</text>
+      <text x="14" y="46" class="comp-detail">State vs National jurisdiction filter</text>
+      <text x="14" y="66" class="comp-detail">Temporal validity (BNS vs IPC dates)</text>
+      <text x="14" y="86" class="comp-detail">Exact Section matching boost (+30%)</text>
+    </g>
+    <g transform="translate(890, 42)">
+      <rect width="290" height="100" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Strict No-Coverage Gating</text>
+      <text x="14" y="46" class="comp-detail">Zero ungrounded hallucinations</text>
+      <text x="14" y="66" class="comp-detail">Explicit out-of-scope disclaimer</text>
+      <text x="14" y="86" class="comp-detail">Official India Code Source Links</text>
+    </g>
+  </g>
+
+  <!-- Layer 6: AI Synthesis & Translation -->
+  <g transform="translate(50, 705)">
+    <rect width="1200" height="140" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">6. INTELLIGENCE & MULTILINGUAL SYNTHESIS ENGINE</text>
+    
+    <g transform="translate(20, 42)">
+      <rect width="270" height="80" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Google Gemini 2.5 Flash API</text>
+      <text x="14" y="44" class="comp-detail">Primary reasoning provider</text>
+      <text x="14" y="64" class="comp-detail">Grounded legal advice synthesis</text>
+    </g>
+    <g transform="translate(310, 42)">
+      <rect width="270" height="80" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Local Offline Ollama LLM</text>
+      <text x="14" y="44" class="comp-detail">Llama-3 / Mistral-7B fallback</text>
+      <text x="14" y="64" class="comp-detail">Air-gapped &amp; offline resilience</text>
+    </g>
+    <g transform="translate(600, 42)">
+      <rect width="270" height="80" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Neural Translation Fallback</text>
+      <text x="14" y="44" class="comp-detail">Deep-Translator / IndicMT</text>
+      <text x="14" y="64" class="comp-detail">Guarantees reply in user's script</text>
+    </g>
+    <g transform="translate(890, 42)">
+      <rect width="290" height="80" class="comp-box" />
+      <text x="14" y="24" class="comp-title">Faster-Whisper Speech-to-Text</text>
+      <text x="14" y="44" class="comp-detail">ONNX Runtime / CTranslate2</text>
+      <text x="14" y="64" class="comp-detail">Multilingual voice transcription</text>
+    </g>
+  </g>
+
+  <!-- Layer 7: Persistence & Data Storage -->
+  <g transform="translate(50, 865)">
+    <rect width="1200" height="120" class="layer-bg" />
+    <text x="20" y="28" class="layer-label">7. KNOWLEDGE BASE & PERSISTENCE LAYER (backend/data/)</text>
+    
+    <g transform="translate(20, 42)">
+      <rect width="220" height="60" class="comp-box" />
+      <text x="12" y="24" class="comp-title">verified_legal_kb.json</text>
+      <text x="12" y="44" class="comp-detail">16+ Indian statutes &amp; sections</text>
+    </g>
+    <g transform="translate(260, 42)">
+      <rect width="220" height="60" class="comp-box" />
+      <text x="12" y="24" class="comp-title">statute_sources.json</text>
+      <text x="12" y="44" class="comp-detail">Official India Code URL Registry</text>
+    </g>
+    <g transform="translate(500, 42)">
+      <rect width="220" height="60" class="cache-box" />
+      <text x="12" y="24" class="cache-title">response_cache.db</text>
+      <text x="12" y="44" class="comp-detail">SQLite queries, hits &amp; hashes</text>
+    </g>
+    <g transform="translate(740, 42)">
+      <rect width="220" height="60" class="comp-box" />
+      <text x="12" y="24" class="comp-title">feedback.db</text>
+      <text x="12" y="44" class="comp-detail">Citizen ratings &amp; audit metrics</text>
+    </g>
+    <g transform="translate(980, 42)">
+      <rect width="200" height="60" class="comp-box" />
+      <text x="12" y="24" class="comp-title">consultations.db</text>
+      <text x="12" y="44" class="comp-detail">Advocate appointments &amp; aid</text>
+    </g>
+  </g>
+
+  <!-- Connective Arrows -->
+  <line x1="250" y1="215" x2="250" y2="235" class="conn-solid" marker-end="url(#arrow)" />
+  <line x1="250" y1="335" x2="250" y2="355" class="conn-solid" marker-end="url(#arrow)" />
+  <line x1="580" y1="430" x2="610" y2="430" class="conn-solid" marker-end="url(#arrow-green)" />
+  <line x1="880" y1="505" x2="880" y2="525" class="conn-solid" marker-end="url(#arrow)" />
+  <line x1="650" y1="685" x2="650" y2="705" class="conn-solid" marker-end="url(#arrow)" />
+  <line x1="650" y1="845" x2="650" y2="865" class="conn-solid" marker-end="url(#arrow)" />
+</svg>
+      </div>
+
+      <!-- TAB 2: SEQUENCE DIAGRAM SVG -->
+      <div class="view-panel" id="panel-seq">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" width="1200" height="850">
+  <defs>
+    <style>
+      .bg { fill: #0a0d14; }
+      .header-title { font-family: 'Cinzel', 'Georgia', serif; font-size: 24px; font-weight: bold; fill: #ffffff; letter-spacing: 0.5px; }
+      .header-sub { font-family: 'Segoe UI', sans-serif; font-size: 13px; fill: #8b949e; }
+      .actor-box { fill: #161b22; stroke: #30363d; stroke-width: 1.5; rx: 6px; }
+      .actor-text { font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 600; fill: #e6edf3; }
+      .lifeline { stroke: #21262d; stroke-width: 1.5; stroke-dasharray: 6,6; }
+      .msg-line { stroke: #58a6ff; stroke-width: 1.6; }
+      .msg-text { font-family: 'Segoe UI', sans-serif; font-size: 11.5px; fill: #c9d1d9; }
+      .msg-sub { font-family: 'Segoe UI', sans-serif; font-size: 10px; fill: #8b949e; }
+      .cache-hit-box { fill: rgba(46, 160, 67, 0.12); stroke: #2ea043; stroke-width: 1.2; stroke-dasharray: 4,4; rx: 6px; }
+      .cache-hit-label { font-family: 'Segoe UI', sans-serif; font-size: 12px; font-weight: 700; fill: #3fb950; }
+      .cache-miss-box { fill: rgba(56, 139, 253, 0.08); stroke: #388bfd; stroke-width: 1.2; stroke-dasharray: 4,4; rx: 6px; }
+      .cache-miss-label { font-family: 'Segoe UI', sans-serif; font-size: 12px; font-weight: 700; fill: #58a6ff; }
+      .badge-fast { fill: #238636; rx: 4px; }
+      .badge-fast-text { font-family: 'Segoe UI', sans-serif; font-size: 10px; font-weight: bold; fill: #ffffff; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff" />
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3fb950" />
+    </marker>
+  </defs>
+
+  <rect width="1200" height="850" class="bg" />
+
+  <!-- Header -->
+  <g transform="translate(50, 45)">
+    <text x="0" y="0" class="header-title">⚡ DATA FLOW SEQUENCE: QUERY LIFECYCLE &amp; CACHE DUAL-PATH</text>
+    <text x="0" y="24" class="header-sub">Chronological flow comparing Instant Cache Hits (~1ms) vs Deep Hybrid Verification (~350ms)</text>
+  </g>
+
+  <!-- Actors -->
+  <!-- 1. Citizen -->
+  <g transform="translate(80, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="25" y="26" class="actor-text">👤 Citizen User</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 2. UI -->
+  <g transform="translate(260, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="25" y="26" class="actor-text">💻 React UI</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 3. Gateway -->
+  <g transform="translate(440, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="25" y="26" class="actor-text">🚀 FastAPI API</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 4. Guard & Lang -->
+  <g transform="translate(620, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="18" y="26" class="actor-text">🛡️ Guard &amp; Lang</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 5. Dual Cache -->
+  <g transform="translate(800, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="18" y="26" class="actor-text">⚡ Dual Cache</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 6. RAG & AI Engine -->
+  <g transform="translate(980, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="20" y="26" class="actor-text">🤖 RAG &amp; Gemini</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+
+  <!-- Step 1: User types query -->
+  <line x1="150" y1="180" x2="330" y2="180" class="msg-line" marker-end="url(#arr)" />
+  <text x="175" y="172" class="msg-text">1. Enters question (e.g. Hindi, Kannada, Eng)</text>
+
+  <!-- Step 2: UI calls API -->
+  <line x1="330" y1="220" x2="510" y2="220" class="msg-line" marker-end="url(#arr)" />
+  <text x="350" y="212" class="msg-text">2. POST /api/chat (query, lang="auto")</text>
+
+  <!-- Step 3: API to Guard -->
+  <line x1="510" y1="260" x2="690" y2="260" class="msg-line" marker-end="url(#arr)" />
+  <text x="530" y="252" class="msg-text">3. Detect language &amp; emergency intent</text>
+
+  <!-- Step 4: Guard clear -->
+  <line x1="690" y1="290" x2="510" y2="290" class="msg-line" marker-end="url(#arr)" />
+  <text x="535" y="284" class="msg-sub">4. Lang detected ('hi'/'kn'/'en'), clear</text>
+
+  <!-- Step 5: Check Cache -->
+  <line x1="510" y1="330" x2="870" y2="330" class="msg-line" marker-end="url(#arr)" />
+  <text x="610" y="322" class="msg-text">5. Query RAM LRU &amp; SQLite Similarity</text>
+
+  <!-- PATH A: CACHE HIT -->
+  <rect x="70" y="360" width="1060" height="150" class="cache-hit-box" />
+  <text x="85" y="385" class="cache-hit-label">⚡ ALT A: CACHE HIT (Identical or Similar Question Asked Before — Similarity &gt;= 0.82)</text>
+  
+  <line x1="870" y1="415" x2="510" y2="415" stroke="#2ea043" stroke-width="1.8" marker-end="url(#arr-green)" />
+  <text x="550" y="405" class="msg-text" style="fill: #3fb950; font-weight: bold;">6a. Return verified response + citations directly (&lt; 1 ms)</text>
+
+  <line x1="510" y1="455" x2="330" y2="455" stroke="#2ea043" stroke-width="1.8" marker-end="url(#arr-green)" />
+  <text x="355" y="447" class="msg-text" style="fill: #3fb950;">7a. Return ChatResponse (cached=true, hit_type="exact"|"semantic")</text>
+
+  <line x1="330" y1="490" x2="150" y2="490" stroke="#2ea043" stroke-width="1.8" marker-end="url(#arr-green)" />
+  <text x="175" y="482" class="msg-text" style="fill: #3fb950; font-weight: 600;">8a. Render instant answer with "⚡ Cache Hit (~1ms)" badge</text>
+
+  <!-- PATH B: CACHE MISS -->
+  <rect x="70" y="530" width="1060" height="250" class="cache-miss-box" />
+  <text x="85" y="555" class="cache-miss-label">🔍 ALT B: CACHE MISS (New Unique Query — Deep Retrieval Pipeline)</text>
+
+  <line x1="510" y1="585" x2="1050" y2="585" class="msg-line" marker-end="url(#arr)" />
+  <text x="650" y="577" class="msg-text">6b. Hybrid Search (TF-IDF + Dense Indic Vectors + Domain Rerank)</text>
+
+  <line x1="1050" y1="625" x2="1050" y2="655" class="msg-line" />
+  <text x="940" y="640" class="msg-sub">Grounded LLM Synthesis + Citations</text>
+
+  <line x1="1050" y1="670" x2="510" y2="670" class="msg-line" marker-end="url(#arr)" />
+  <text x="660" y="662" class="msg-text">7b. Return statutory explanation + claim-level India Code links</text>
+
+  <line x1="510" y1="705" x2="870" y2="705" class="msg-line" marker-end="url(#arr)" />
+  <text x="590" y="697" class="msg-sub">8b. Store query &amp; response into RAM + response_cache.db for future users</text>
+
+  <line x1="510" y1="740" x2="330" y2="740" class="msg-line" marker-end="url(#arr)" />
+  <text x="350" y="732" class="msg-text">9b. Return ChatResponse (cached=false)</text>
+
+  <line x1="330" y1="765" x2="150" y2="765" class="msg-line" marker-end="url(#arr)" />
+  <text x="175" y="757" class="msg-text">10b. Display complete legal breakdown with verified statutory sources</text>
+</svg>
+      </div>
+
+      <!-- TAB 3: RASTER HIGH-RES PNG -->
+      <div class="view-panel" id="panel-raster">
+        <img src="system_architecture.png" alt="Multi-Legal AI Assistant Architecture" id="raster-img" />
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Floating Demo Helper Pill -->
+  <div class="helper-pill">
+    <span>💡 Tip: Click <strong>"Fit Screen"</strong> or <strong>"Presentation Fullscreen"</strong> for evaluation demonstrations.</span>
+  </div>
+
+  <!-- Collapsible Demonstration Talking Points Drawer -->
+  <section class="talking-points" id="talking-points" style="display: grid;">
+    <div class="point-card">
+      <span class="point-badge">LAYER 1 &amp; 2 • FRONTEND &amp; GATEWAY</span>
+      <div class="point-title">React 19 &amp; Asynchronous FastAPI</div>
+      <div class="point-desc">
+        Fast, reactive broadside editorial UI with Web Speech API transcription, paired with a non-blocking asynchronous FastAPI backend routing chat, OCR, voice, and health telemetry.
+      </div>
+    </div>
+
+    <div class="point-card">
+      <span class="point-badge">LAYER 3 &amp; 4 • LATENCY ACCELERATION</span>
+      <div class="point-title">Dual-Tier Cache Memory (&lt;1ms)</div>
+      <div class="point-desc">
+        Dual-layer caching: Tier 1 in-memory LRU cache resolves identical queries in &lt;1ms. Tier 2 persistent SQLite storage matches semantic queries with similarity threshold &ge; 0.82.
+      </div>
+    </div>
+
+    <div class="point-card">
+      <span class="point-badge">LAYER 5 • VERIFICATION ENGINE</span>
+      <div class="point-title">Hybrid RAG &amp; Strict Gating</div>
+      <div class="point-desc">
+        Fuses lexical TF-IDF (α=0.55) with dense multilingual IndicBERT embeddings (0.45), filtered by State jurisdiction and temporal validity (BNS 2024 vs IPC). Strict zero-hallucination gating.
+      </div>
+    </div>
+
+    <div class="point-card">
+      <span class="point-badge">LAYER 6 &amp; 7 • INTELLIGENCE &amp; DATA</span>
+      <div class="point-title">Dual LLM &amp; Curated Knowledge Base</div>
+      <div class="point-desc">
+        Primary Google Gemini 2.5 Flash API with automatic offline fallback to local Ollama (Llama-3/Mistral), grounded by 16+ verified Indian central and state statutes with official India Code URLs.
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let currentTab = 'arch';
+    let scale = 1.0;
+    let isDragging = false;
+    let startX = 0, startY = 0;
+    let translateX = 0, translateY = 0;
+
+    const stage = document.getElementById('stage');
+    const viewport = document.getElementById('viewport');
+    const zoomIndicator = document.getElementById('zoom-indicator');
+    const talkingPoints = document.getElementById('talking-points');
+
+    function updateTransform() {
+      stage.style.transform = `scale(${scale}) translate(${translateX}px, ${translateY}px)`;
+      zoomIndicator.textContent = Math.round(scale * 100) + '%';
+    }
+
+    function zoom(delta) {
+      scale = Math.min(Math.max(0.4, scale + delta), 2.5);
+      updateTransform();
+    }
+
+    function resetZoom() {
+      scale = 1.0;
+      translateX = 0;
+      translateY = 0;
+      updateTransform();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.view-panel').forEach(panel => panel.classList.remove('active'));
+
+      if (tab === 'arch') {
+        document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
+        document.getElementById('panel-arch').classList.add('active');
+      } else if (tab === 'seq') {
+        document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+        document.getElementById('panel-seq').classList.add('active');
+      } else if (tab === 'raster') {
+        document.querySelector('.tab-btn:nth-child(3)').classList.add('active');
+        document.getElementById('panel-raster').classList.add('active');
+      }
+      resetZoom();
+    }
+
+    function toggleFullscreen() {
+      document.body.classList.toggle('fullscreen');
+      const fsBtn = document.getElementById('fs-btn');
+      if (document.body.classList.contains('fullscreen')) {
+        fsBtn.textContent = '❌ Exit Fullscreen';
+      } else {
+        fsBtn.textContent = '🖥️ Presentation Fullscreen';
+      }
+      resetZoom();
+    }
+
+    function togglePoints() {
+      if (talkingPoints.style.display === 'none') {
+        talkingPoints.style.display = 'grid';
+      } else {
+        talkingPoints.style.display = 'none';
+      }
+    }
+
+    function downloadCurrentPNG() {
+      const link = document.createElement('a');
+      if (currentTab === 'seq') {
+        link.href = 'system_sequence.png';
+        link.download = 'system_sequence.png';
+      } else {
+        link.href = 'system_architecture.png';
+        link.download = 'system_architecture.png';
+      }
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function downloadCurrentSVG() {
+      const link = document.createElement('a');
+      if (currentTab === 'seq') {
+        link.href = 'system_sequence.svg';
+        link.download = 'system_sequence.svg';
+      } else {
+        link.href = 'system_architecture.svg';
+        link.download = 'system_architecture.svg';
+      }
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Mouse Wheel Zoom
+    viewport.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        zoom(e.deltaY < 0 ? 0.08 : -0.08);
+      }
+    }, { passive: false });
+
+    // Drag to Pan
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.control-toolbar') || e.target.closest('header')) return;
+      isDragging = true;
+      startX = e.clientX - translateX;
+      startY = e.clientY - translateY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      translateX = e.clientX - startX;
+      translateY = e.clientY - startY;
+      updateTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    // Auto-fit on initial load
+    window.addEventListener('DOMContentLoaded', () => {
+      resetZoom();
+    });
+  </script>
+</body>
+</html>

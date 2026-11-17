@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" width="1200" height="850">
+  <defs>
+    <style>
+      .bg { fill: #0a0d14; }
+      .header-title { font-family: 'Cinzel', 'Georgia', serif; font-size: 24px; font-weight: bold; fill: #ffffff; letter-spacing: 0.5px; }
+      .header-sub { font-family: 'Segoe UI', sans-serif; font-size: 13px; fill: #8b949e; }
+      .actor-box { fill: #161b22; stroke: #30363d; stroke-width: 1.5; rx: 6px; }
+      .actor-text { font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 600; fill: #e6edf3; }
+      .lifeline { stroke: #21262d; stroke-width: 1.5; stroke-dasharray: 6,6; }
+      .msg-line { stroke: #58a6ff; stroke-width: 1.6; }
+      .msg-text { font-family: 'Segoe UI', sans-serif; font-size: 11.5px; fill: #c9d1d9; }
+      .msg-sub { font-family: 'Segoe UI', sans-serif; font-size: 10px; fill: #8b949e; }
+      .cache-hit-box { fill: rgba(46, 160, 67, 0.12); stroke: #2ea043; stroke-width: 1.2; stroke-dasharray: 4,4; rx: 6px; }
+      .cache-hit-label { font-family: 'Segoe UI', sans-serif; font-size: 12px; font-weight: 700; fill: #3fb950; }
+      .cache-miss-box { fill: rgba(56, 139, 253, 0.08); stroke: #388bfd; stroke-width: 1.2; stroke-dasharray: 4,4; rx: 6px; }
+      .cache-miss-label { font-family: 'Segoe UI', sans-serif; font-size: 12px; font-weight: 700; fill: #58a6ff; }
+      .badge-fast { fill: #238636; rx: 4px; }
+      .badge-fast-text { font-family: 'Segoe UI', sans-serif; font-size: 10px; font-weight: bold; fill: #ffffff; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff" />
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3fb950" />
+    </marker>
+  </defs>
+
+  <rect width="1200" height="850" class="bg" />
+
+  <!-- Header -->
+  <g transform="translate(50, 45)">
+    <text x="0" y="0" class="header-title">⚡ DATA FLOW SEQUENCE: QUERY LIFECYCLE &amp; CACHE DUAL-PATH</text>
+    <text x="0" y="24" class="header-sub">Chronological flow comparing Instant Cache Hits (~1ms) vs Deep Hybrid Verification (~350ms)</text>
+  </g>
+
+  <!-- Actors -->
+  <!-- 1. Citizen -->
+  <g transform="translate(80, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="25" y="26" class="actor-text">👤 Citizen User</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 2. UI -->
+  <g transform="translate(260, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="25" y="26" class="actor-text">💻 React UI</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 3. Gateway -->
+  <g transform="translate(440, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="25" y="26" class="actor-text">🚀 FastAPI API</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 4. Guard & Lang -->
+  <g transform="translate(620, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="18" y="26" class="actor-text">🛡️ Guard &amp; Lang</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 5. Dual Cache -->
+  <g transform="translate(800, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="18" y="26" class="actor-text">⚡ Dual Cache</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+  <!-- 6. RAG & AI Engine -->
+  <g transform="translate(980, 95)">
+    <rect width="140" height="42" class="actor-box" />
+    <text x="20" y="26" class="actor-text">🤖 RAG &amp; Gemini</text>
+    <line x1="70" y1="42" x2="70" y2="760" class="lifeline" />
+  </g>
+
+  <!-- Step 1: User types query -->
+  <line x1="150" y1="180" x2="330" y2="180" class="msg-line" marker-end="url(#arr)" />
+  <text x="175" y="172" class="msg-text">1. Enters question (e.g. Hindi, Kannada, Eng)</text>
+
+  <!-- Step 2: UI calls API -->
+  <line x1="330" y1="220" x2="510" y2="220" class="msg-line" marker-end="url(#arr)" />
+  <text x="350" y="212" class="msg-text">2. POST /api/chat (query, lang="auto")</text>
+
+  <!-- Step 3: API to Guard -->
+  <line x1="510" y1="260" x2="690" y2="260" class="msg-line" marker-end="url(#arr)" />
+  <text x="530" y="252" class="msg-text">3. Detect language &amp; emergency intent</text>
+
+  <!-- Step 4: Guard clear -->
+  <line x1="690" y1="290" x2="510" y2="290" class="msg-line" marker-end="url(#arr)" />
+  <text x="535" y="284" class="msg-sub">4. Lang detected ('hi'/'kn'/'en'), clear</text>
+
+  <!-- Step 5: Check Cache -->
+  <line x1="510" y1="330" x2="870" y2="330" class="msg-line" marker-end="url(#arr)" />
+  <text x="610" y="322" class="msg-text">5. Query RAM LRU &amp; SQLite Similarity</text>
+
+  <!-- PATH A: CACHE HIT -->
+  <rect x="70" y="360" width="1060" height="150" class="cache-hit-box" />
+  <text x="85" y="385" class="cache-hit-label">⚡ ALT A: CACHE HIT (Identical or Similar Question Asked Before — Similarity &gt;= 0.82)</text>
+  
+  <line x1="870" y1="415" x2="510" y2="415" stroke="#2ea043" stroke-width="1.8" marker-end="url(#arr-green)" />
+  <text x="550" y="405" class="msg-text" style="fill: #3fb950; font-weight: bold;">6a. Return verified response + citations directly (&lt; 1 ms)</text>
+
+  <line x1="510" y1="455" x2="330" y2="455" stroke="#2ea043" stroke-width="1.8" marker-end="url(#arr-green)" />
+  <text x="355" y="447" class="msg-text" style="fill: #3fb950;">7a. Return ChatResponse (cached=true, hit_type="exact"|"semantic")</text>
+
+  <line x1="330" y1="490" x2="150" y2="490" stroke="#2ea043" stroke-width="1.8" marker-end="url(#arr-green)" />
+  <text x="175" y="482" class="msg-text" style="fill: #3fb950; font-weight: 600;">8a. Render instant answer with "⚡ Cache Hit (~1ms)" badge</text>
+
+  <!-- PATH B: CACHE MISS -->
+  <rect x="70" y="530" width="1060" height="250" class="cache-miss-box" />
+  <text x="85" y="555" class="cache-miss-label">🔍 ALT B: CACHE MISS (New Unique Query — Deep Retrieval Pipeline)</text>
+
+  <line x1="510" y1="585" x2="1050" y2="585" class="msg-line" marker-end="url(#arr)" />
+  <text x="650" y="577" class="msg-text">6b. Hybrid Search (TF-IDF + Dense Indic Vectors + Domain Rerank)</text>
+
+  <line x1="1050" y1="625" x2="1050" y2="655" class="msg-line" />
+  <text x="940" y="640" class="msg-sub">Grounded LLM Synthesis + Citations</text>
+
+  <line x1="1050" y1="670" x2="510" y2="670" class="msg-line" marker-end="url(#arr)" />
+  <text x="660" y="662" class="msg-text">7b. Return statutory explanation + claim-level India Code links</text>
+
+  <line x1="510" y1="705" x2="870" y2="705" class="msg-line" marker-end="url(#arr)" />
+  <text x="590" y="697" class="msg-sub">8b. Store query &amp; response into RAM + response_cache.db for future users</text>
+
+  <line x1="510" y1="740" x2="330" y2="740" class="msg-line" marker-end="url(#arr)" />
+  <text x="350" y="732" class="msg-text">9b. Return ChatResponse (cached=false)</text>
+
+  <line x1="330" y1="765" x2="150" y2="765" class="msg-line" marker-end="url(#arr)" />
+  <text x="175" y="757" class="msg-text">10b. Display complete legal breakdown with verified statutory sources</text>
+</svg>
