@@ -37,7 +37,7 @@ CRITICAL INSTRUCTIONS:
    "The verified legal knowledge base does not cover this question. No verified statutory provision was matched for this scenario."
    Provide general civic awareness and refer to NALSA 15100. NEVER fabricate non-existent section numbers, acts, or dead URLs.
 6. Never claim to be a lawyer, never provide individual legal representation advice, and never guarantee outcomes.
-7. Answer strictly in the requested language (English, Hindi, or Kannada).
+7. LANGUAGE MANDATE: Answer strictly in the requested Target Language (English, Hindi, Kannada, Tamil, Telugu, Bengali, or Marathi). Every explanation, heading, and guidance step MUST be in that language's native script.
 """
 
 
@@ -204,6 +204,10 @@ Please provide a grounded legal awareness answer with:
 2. Beside each key claim or entitlement, include the citation: `[Act: <Act Name> | Sec: <Section> | In Effect Since: <Effective Date> | Applies To: <Applicability> | Source: <Source URL>]`.
 3. Practical next steps (portal link, toll-free helpline, DLSA/NALSA 15100).
 4. State whether any provision changed or if older laws (IPC/CrPC) apply based on the incident date.
+
+MANDATORY OUTPUT REQUIREMENT:
+{lang_instructions}
+Write your entire answer strictly in the required Target Language script! Do NOT answer in English unless Target Language is English.
 """
 
         # Provider routing
@@ -258,9 +262,14 @@ Please provide a grounded legal awareness answer with:
 
         if result and result.get("success"):
             answer = result["response"]
-            if not translation_service.answer_matches_language(answer, target_lang):
-                logger.warning("AI provider did not answer in requested '%s' script; using grounded synthesis.", target_lang)
-                return self._create_fallback_response(query, retrieved_sources, target_lang, temporal_warning, jurisdiction_state, incident_date)
+            if target_lang != "en" and not translation_service.answer_matches_language(answer, target_lang):
+                logger.warning("AI provider did not answer in requested '%s' script; translating output...", target_lang)
+                translated_answer = translation_service.translate_text(answer, target_lang=target_lang)
+                if translation_service.answer_matches_language(translated_answer, target_lang):
+                    answer = translated_answer
+                else:
+                    logger.warning("Translation fallback failed; using grounded synthesis.")
+                    return self._create_fallback_response(query, retrieved_sources, target_lang, temporal_warning, jurisdiction_state, incident_date)
 
             claim_citations = self._build_claim_citations(retrieved_sources)
             return {

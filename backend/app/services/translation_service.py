@@ -230,11 +230,19 @@ class TranslationService:
     def resolve_language(self, user_language_pref: Optional[str], text: str) -> Tuple[str, str]:
         """
         Returns (target_language, detected_language).
-        If user explicitly picked 'en', 'hi', or 'kn', honors it.
-        If 'auto' or empty, detects from text.
+        - If user explicitly requested 'auto' or provided no pref, matches the detected language.
+        - If query text is written in an Indic script (Devanagari, Kannada, Tamil, Telugu, Bengali)
+          or matches Romanized Hindi/Kannada, automatically outputs in the detected language even if
+          the interface default was 'en'.
+        - If user explicitly picked a specific non-English language (e.g. 'hi', 'kn', 'ta'), honors it.
         """
         detected = self.detect_language(text)
-        if user_language_pref and user_language_pref in SUPPORTED_LANGUAGES:
+        if not user_language_pref or user_language_pref.lower() in ("auto", "none"):
+            target = detected
+        elif user_language_pref.lower() == "en" and detected != "en":
+            # The query is distinctly in an Indic language; reply in the user's input language!
+            target = detected
+        elif user_language_pref in SUPPORTED_LANGUAGES:
             target = user_language_pref
         else:
             target = detected
@@ -242,7 +250,7 @@ class TranslationService:
 
     def translate_text(self, text: str, target_lang: str, source_lang: str = "auto") -> str:
         """
-        Translates text to target language ('en', 'hi', 'kn').
+        Translates text to target language ('en', 'hi', 'kn', 'ta', 'te', 'bn', 'mr').
         Preserves legal section numbers, act names, and URLs.
         """
         if not text or target_lang == source_lang or target_lang == "en":
@@ -252,7 +260,7 @@ class TranslationService:
             return text
 
         try:
-            lang_code = "kn" if target_lang == "kn" else ("hi" if target_lang == "hi" else "en")
+            lang_code = target_lang if target_lang in SUPPORTED_LANGUAGES else "en"
             translator = GoogleTranslator(source=source_lang, target=lang_code)
             translated = translator.translate(text)
             return translated if translated else text

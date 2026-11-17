@@ -39,9 +39,10 @@ async def process_chat(request: ChatRequest):
     if not sanitized_query:
         raise HTTPException(status_code=400, detail="Query cannot be empty.")
 
-    # 1. Resolve language
+    # 1. Resolve language (honors detected query language when auto-detect is enabled or when user inputs in Indic script)
+    user_lang_pref = None if (request.auto_detect or (request.language or "").lower() in ("auto", "none")) else request.language
     target_lang, detected_lang = translation_service.resolve_language(
-        request.language if not request.auto_detect or request.language != "auto" else None,
+        user_lang_pref,
         sanitized_query
     )
 

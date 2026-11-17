@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Eraser, Send, Sparkles, MapPin, Calendar, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
+import { AlertCircle, Eraser, Send, Sparkles, MapPin, Calendar, SlidersHorizontal, ChevronDown, ChevronUp, Globe } from 'lucide-react';
 import ChatMessage from '../components/ChatMessage';
 import EmergencyModal from '../components/EmergencyModal';
 import VoiceInputButton from '../components/VoiceInputButton';
@@ -146,6 +146,25 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {/* Quick Language Selector */}
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/80 px-2.5 py-1.5 text-xs">
+            <Globe className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            <select
+              value={currentLang}
+              onChange={(e) => setCurrentLang?.(e.target.value)}
+              className="bg-transparent text-xs font-semibold text-stone-700 dark:text-stone-300 focus:outline-none cursor-pointer pr-1"
+              aria-label="Language"
+            >
+              <option value="auto" className="bg-slate-900 text-amber-300 font-bold">🌐 Auto-Detect</option>
+              <option value="en" className="bg-slate-900 text-white">English</option>
+              <option value="hi" className="bg-slate-900 text-white">हिन्दी</option>
+              <option value="kn" className="bg-slate-900 text-white">ಕನ್ನಡ</option>
+              <option value="ta" className="bg-slate-900 text-white">தமிழ்</option>
+              <option value="te" className="bg-slate-900 text-white">తెలుగు</option>
+              <option value="bn" className="bg-slate-900 text-white">বাংলা</option>
+              <option value="mr" className="bg-slate-900 text-white">मराठी</option>
+            </select>
+          </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${

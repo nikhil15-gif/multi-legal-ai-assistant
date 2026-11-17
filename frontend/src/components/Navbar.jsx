@@ -111,6 +111,7 @@ export default function Navbar({
                 className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none cursor-pointer pr-1"
                 aria-label={t.languageSelect}
               >
+                <option value="auto" className="bg-slate-900 text-amber-300 font-bold">🌐 Auto-Detect (Input Language)</option>
                 <option value="en" className="bg-slate-900 text-white">English</option>
                 <option value="hi" className="bg-slate-900 text-white">हिन्दी (Hindi)</option>
                 <option value="kn" className="bg-slate-900 text-white">ಕನ್ನಡ (Kannada)</option>
