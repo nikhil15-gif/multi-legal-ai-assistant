@@ -195,13 +195,14 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
       </header>
 
       {/* Language Selection */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-          <Globe2 className="h-5 w-5 text-teal-600" />
+      <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+        <h2 className="flex items-center gap-2 font-bold text-stone-900 dark:text-white">
+          <Globe2 className="h-5 w-5 text-amber-600 dark:text-amber-400" />
           {t.settingsLanguage}
         </h2>
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {[
+            ['auto', '🌐 Auto-Detect'],
             ['en', 'English'],
             ['hi', 'हिन्दी (Hindi)'],
             ['kn', 'ಕನ್ನಡ (Kannada)'],
@@ -213,10 +214,10 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
             <button
               key={code}
               onClick={() => setCurrentLang(code)}
-              className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
+              className={`rounded-xl border px-3.5 py-3 text-xs sm:text-sm font-semibold transition flex items-center justify-center text-center ${
                 currentLang === code
-                  ? 'border-teal-500 bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-200'
-                  : 'border-slate-200 text-slate-600 hover:border-teal-300 dark:border-slate-700 dark:text-slate-300'
+                  ? 'border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-500 shadow-xs'
+                  : 'border-stone-200 text-stone-700 hover:border-amber-300 dark:border-stone-800 dark:text-stone-300 dark:hover:border-stone-700 bg-stone-50/50 dark:bg-stone-900/50'
               }`}
             >
               {label}

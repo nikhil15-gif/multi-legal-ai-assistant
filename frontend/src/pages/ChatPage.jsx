@@ -133,7 +133,7 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
 
   return (
     <div className="page-enter mx-auto flex max-w-4xl flex-col py-6">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-5">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-200 dark:border-stone-800 pb-5">
         <div>
           <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400 font-bold tracking-widest uppercase block">
             STATUTORY INQUIRY DISPATCH · CITIZEN COUNSEL
@@ -145,14 +145,14 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
             {t.chatSubtitle}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
           {/* Quick Language Selector */}
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/80 px-2.5 py-1.5 text-xs">
-            <Globe className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+          <div className="relative inline-flex items-center h-9 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-850 shadow-2xs hover:border-amber-500/50 transition-all focus-within:ring-1 focus-within:ring-amber-500/30">
+            <Globe className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 absolute left-2.5 pointer-events-none shrink-0" />
             <select
               value={currentLang}
               onChange={(e) => setCurrentLang?.(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-stone-700 dark:text-stone-300 focus:outline-none cursor-pointer pr-1"
+              className="appearance-none bg-transparent text-xs font-semibold text-stone-700 dark:text-stone-200 pl-8 pr-7 h-full focus:outline-none cursor-pointer tracking-wide"
               aria-label="Language"
             >
               <option value="auto" className="bg-slate-900 text-amber-300 font-bold">🌐 Auto-Detect</option>
@@ -164,13 +164,14 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
               <option value="bn" className="bg-slate-900 text-white">বাংলা</option>
               <option value="mr" className="bg-slate-900 text-white">मराठी</option>
             </select>
+            <ChevronDown className="h-3.5 w-3.5 text-stone-400 absolute right-2 pointer-events-none" />
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center h-9 gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
               showFilters || incidentDate || jurisdictionState !== 'National'
-                ? 'bg-teal-50 border-teal-300 text-teal-800 dark:bg-teal-950/60 dark:border-teal-700 dark:text-teal-200'
-                : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                ? 'bg-amber-50 border-amber-300 text-amber-800 dark:bg-amber-950/60 dark:border-amber-700 dark:text-amber-200'
+                : 'border-stone-300 text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -179,10 +180,10 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
           </button>
           <button
             onClick={clearChat}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-red-900 dark:hover:bg-red-950/30"
+            className="inline-flex items-center h-9 gap-1.5 rounded-xl border border-stone-300 px-3 text-xs font-semibold text-stone-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-stone-700 dark:text-stone-300 dark:hover:border-red-900 dark:hover:bg-red-950/30"
           >
             <Eraser className="h-3.5 w-3.5" />
-            {t.clearChat}
+            <span>{t.clearChat}</span>
           </button>
         </div>
       </header>
