@@ -30,6 +30,7 @@ import {
   testDirectGeminiKey,
   uploadDirectGeminiDocument
 } from './directGeminiMobile';
+import { isNativeAndroidSpeechAvailable } from './nativeSpeech';
 
 export {
   getStoredGeminiKey,
@@ -371,6 +372,8 @@ export async function normalizeScript(text, language = 'auto') {
 export async function fetchAiStatus() {
   const apiBase = getApiBaseUrl();
   const buildLocalStatus = () => {
+    const androidVoiceReady = isNativeAndroidSpeechAvailable()
+      || (typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
     if (hasDirectGeminiKey()) {
       return {
         provider: 'gemini',
@@ -382,6 +385,7 @@ export async function fetchAiStatus() {
         active_model: 'gemini-3-flash-preview (Mobile Data)',
         is_ready: true,
         speech_ready: true,
+        speech_message: 'Direct Mobile-Data Gemini Voice & Android Native Speech ready.',
         message: 'Direct Mobile-Data Gemini Flash active (runs via your phone data).'
       };
     }
@@ -393,7 +397,10 @@ export async function fetchAiStatus() {
       gemini_reachable: false,
       active_model: 'On-Device Legal Engine',
       is_ready: true,
-      speech_ready: typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+      speech_ready: androidVoiceReady,
+      speech_message: androidVoiceReady
+        ? 'Android Native Speech & On-Device TTS ready (works on mobile data).'
+        : 'Add a Gemini API key above to enable cloud voice transcription on this device.',
       message: 'Standalone On-Device Mode active (19 Laws · 20 Advocates · Android Voice).'
     };
   };

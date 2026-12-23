@@ -6,11 +6,15 @@ let activeListener = null;
 
 export function isNativeAndroidSpeechAvailable() {
   if (typeof window === 'undefined') return false;
-  return Boolean(
-    Capacitor.isNativePlatform?.()
-    && Capacitor.getPlatform?.() === 'android'
-    && Capacitor.isPluginAvailable('NativeSpeech')
+  const winCap = window.Capacitor;
+  const platform = winCap?.getPlatform?.() || Capacitor.getPlatform?.();
+  const isNative = winCap?.isNativePlatform?.() || Capacitor.isNativePlatform?.();
+  const hasPlugin = Boolean(
+    winCap?.isPluginAvailable?.('NativeSpeech')
+    || Capacitor.isPluginAvailable?.('NativeSpeech')
+    || winCap?.Plugins?.NativeSpeech
   );
+  return Boolean(isNative && platform === 'android' && hasPlugin);
 }
 
 export async function listenWithNativeAndroid(language = 'auto') {

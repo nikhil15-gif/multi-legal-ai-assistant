@@ -168,6 +168,8 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
   };
 
   const isReady = Boolean(aiStatus?.is_ready);
+  const isStandaloneMode = !getApiBaseUrl();
+  const isOnDeviceEngine = aiStatus?.provider === 'on-device';
 
   // Load reviews and categories from backend SQLite database
   const loadReviews = async (filterCategory = selectedFilter) => {
@@ -488,7 +490,9 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
               {t.settingsStatus}
             </h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Coexisting Dual Engines: Google Gemini Flash (Cloud) & Local Ollama (Offline)
+              {isStandaloneMode
+                ? 'Running on your phone (On-Device Laws, Android Voice & Optional Gemini Key)'
+                : 'Coexisting Dual Engines: Google Gemini Flash (Cloud) & Local Ollama (Offline)'}
             </p>
           </div>
           <button
@@ -505,52 +509,72 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Google Gemini Card */}
           <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 dark:border-sky-900/60 dark:bg-sky-950/20">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5 text-sm">
                 <span>⚡</span> Google Gemini Flash
               </span>
-              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${aiStatus?.gemini_reachable ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
-                {aiStatus?.gemini_reachable ? 'Active (Ready)' : 'Unavailable'}
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                aiStatus?.gemini_reachable
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                  : isStandaloneMode
+                    ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+              }`}>
+                {aiStatus?.gemini_reachable ? 'Active (Ready)' : (isStandaloneMode ? 'Optional Key' : 'Unavailable')}
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Model: <span className="font-mono">{aiStatus?.gemini_model || 'gemini-3-flash-preview'}</span>
-            </p>
-            <div className="mt-2 text-[11px] text-sky-800 dark:text-sky-300 flex items-center gap-2">
-              <span>Latency: <strong>{aiStatus?.gemini_latency_ms ? `${aiStatus.gemini_latency_ms} ms` : '~500 ms'}</strong></span>
-              <span>·</span>
-              <span>Ultra-Fast Cloud Inference</span>
-            </div>
+            {isStandaloneMode && !aiStatus?.gemini_reachable ? (
+              <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                Add a free Gemini key above if you want 11-language Cloud AI &amp; PDF/photo OCR over mobile data.
+              </p>
+            ) : (
+              <>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                  Model: <span className="font-mono">{aiStatus?.gemini_model || 'gemini-3-flash-preview'}</span>
+                </p>
+                <div className="mt-2 text-[11px] text-sky-800 dark:text-sky-300 flex items-center gap-2">
+                  <span>Latency: <strong>{aiStatus?.gemini_latency_ms ? `${aiStatus.gemini_latency_ms} ms` : 'Cloud'}</strong></span>
+                  <span>·</span>
+                  <span>Ultra-Fast Cloud Inference</span>
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Local Ollama Card */}
+          {/* Local On-Device / Ollama Card */}
           <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-4 dark:border-purple-900/60 dark:bg-purple-950/20">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-purple-900 dark:text-purple-200 flex items-center gap-1.5 text-sm">
-                <span>🦙</span> Local Ollama
+                <span>{isOnDeviceEngine ? '⚖️' : '🦙'}</span> {isOnDeviceEngine ? 'On-Device Engine' : 'Local Ollama'}
               </span>
-              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${aiStatus?.ollama_reachable ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
-                {aiStatus?.ollama_reachable ? 'Active (Ready)' : 'Offline'}
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                (isOnDeviceEngine || aiStatus?.ollama_reachable)
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+              }`}>
+                {(isOnDeviceEngine || aiStatus?.ollama_reachable) ? 'Active (Ready)' : 'Offline'}
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Model: <span className="font-mono">{aiStatus?.active_model || 'llama3.1:latest'}</span>
+              Model: <span className="font-mono">{aiStatus?.active_model || 'On-Device Legal Engine'}</span>
             </p>
             <div className="mt-2 text-[11px] text-purple-800 dark:text-purple-300 flex items-center gap-2">
-              <span>Port: <strong>11434</strong></span>
+              <span>{isOnDeviceEngine ? 'Mode: Bundled KB' : 'Port: 11434'}</span>
               <span>·</span>
-              <span>100% On-Device Privacy</span>
+              <span>{isOnDeviceEngine ? '19 Statutes · 20 Advocates' : '100% On-Device Privacy'}</span>
             </div>
           </div>
         </div>
 
-        <div className={`mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-sm ${isReady ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/35 dark:text-emerald-200' : 'bg-amber-50 text-amber-900 dark:bg-amber-950/35 dark:text-amber-200'}`}>
-          {isReady ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />} {isReady ? t.online : t.offline} · {aiStatus?.message || t.statusOffline}
+        <div className={`mt-4 flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm ${isReady ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/35 dark:text-emerald-200' : 'bg-amber-50 text-amber-900 dark:bg-amber-950/35 dark:text-amber-200'}`}>
+          {isReady ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <XCircle className="h-4 w-4 shrink-0" />}
+          <span>{isReady ? t.online : t.offline} · {aiStatus?.message || t.statusOffline}</span>
         </div>
         {notice === 'error' && <p className="mt-2 text-xs text-red-600 dark:text-red-300">{t.statusOffline}</p>}
       </section>
 
-      {/* Cache Memory & Semantic Acceleration */}
+      {/* Cache Memory & Semantic Acceleration (visible when connected to a backend server) */}
+      {!isStandaloneMode && (
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -653,6 +677,7 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
           <span className="font-mono text-[10px] opacity-75">SQLite: response_cache.db</span>
         </div>
       </section>
+      )}
 
       {/* Voice Transcription Status */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -660,10 +685,14 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
           <Volume2 className="h-5 w-5 text-teal-600" />
           {t.speech}
         </h2>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{aiStatus?.speech_ready ? t.speechReady : t.speechNeedsKey}</p>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          {aiStatus?.speech_message || (aiStatus?.speech_ready ? t.speechReady : t.speechNeedsKey)}
+        </p>
       </section>
 
-      {/* Submit Feedback & Review Section */}
+      {/* Submit Feedback & Review Section (visible when connected to backend DB) */}
+      {!isStandaloneMode && (
+      <>
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -912,6 +941,8 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
           )}
         </div>
       </section>
+      </>
+      )}
     </div>
   );
 }

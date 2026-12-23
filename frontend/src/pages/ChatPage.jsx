@@ -168,7 +168,7 @@ export default function ChatPage({ currentLang, setCurrentLang, initialPrompt, o
               className="appearance-none bg-transparent text-xs font-semibold text-stone-700 dark:text-stone-200 pl-8 pr-7 h-full focus:outline-none cursor-pointer tracking-wide"
               aria-label="Language"
             >
-              <option value="auto" className="bg-slate-900 text-amber-300 font-bold">🌐 Auto-Detect</option>
+              <option value="auto" className="bg-slate-900 text-amber-300 font-bold">Auto-Detect</option>
               <option value="en" className="bg-slate-900 text-white">English</option>
               <option value="hi" className="bg-slate-900 text-white">हिन्दी</option>
               <option value="kn" className="bg-slate-900 text-white">ಕನ್ನಡ</option>
