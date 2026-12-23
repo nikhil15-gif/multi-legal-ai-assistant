@@ -2,6 +2,11 @@ name: Build LegalSaathi Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Default backend API base URL baked into APK'
+        required: false
+        default: 'https://substantially-part-angela-worm.trycloudflare.com'
   push:
     branches:
       - main
@@ -44,6 +49,8 @@ jobs:
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
 
       - name: Install frontend dependencies & sync Capacitor
+        env:
+          VITE_API_URL: ${{ github.event.inputs.api_url || 'https://substantially-part-angela-worm.trycloudflare.com' }}
         run: |
           npm ci
           npm run build
