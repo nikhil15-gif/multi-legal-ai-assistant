@@ -367,10 +367,10 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
           </button>
           <button
             type="button"
-            onClick={() => handleSaveServerUrl('http://10.21.24.225:8000', true)}
+            onClick={() => handleSaveServerUrl('http://10.71.142.225:8000', true)}
             className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
           >
-            Local Wi-Fi PC (10.21.24.225:8000)
+            Local Wi-Fi PC (10.71.142.225:8000)
           </button>
           <button
             type="button"
