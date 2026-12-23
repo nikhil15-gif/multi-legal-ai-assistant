@@ -244,8 +244,8 @@ export default function DocumentPage({ currentLang }) {
           )}
 
           {/* Question / Q&A Box */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <form onSubmit={ask} className="flex gap-2">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 min-w-0 break-words">
+            <form onSubmit={ask} className="flex flex-col sm:flex-row gap-2">
               <input
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
@@ -254,7 +254,7 @@ export default function DocumentPage({ currentLang }) {
               />
               <button
                 disabled={asking || !question.trim()}
-                className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-700"
+                className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-700 shrink-0"
               >
                 {asking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 {t.askDocBtn}

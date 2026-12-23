@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Scale, Copy, Check, Sparkles, BookOpen, AlertCircle, Volume2, VolumeX, ShieldAlert, FileText, ExternalLink, Calendar, MapPin } from 'lucide-react';
 import SourceCard from './SourceCard';
 import MarkdownContent from './MarkdownContent';
-import { synthesizeSpeech, isNativeMobileApp } from '../services/api';
+import { synthesizeSpeech, isNativeMobileApp, getApiBaseUrl } from '../services/api';
 import { TRANSLATIONS } from '../services/i18n';
 
 export default function ChatMessage({ message, onSelectFollowUp, currentLang }) {
@@ -51,7 +51,7 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
     }
   };
 
-  const playGeminiSpeech = async (plainText, languageCode, requestId) => {
+  const playGeminiSpeech = async (plainText, languageCode, requestId, fallbackToDeviceSpeech = null) => {
     if (speechRequestRef.current !== requestId) return;
     setIsPreparingSpeech(true);
     setSpeechPlaybackError('');
@@ -74,7 +74,11 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
         clearAudio();
         setIsSpeaking(false);
         setIsPreparingSpeech(false);
-        setSpeechPlaybackError(t.playbackError);
+        if (fallbackToDeviceSpeech) {
+          fallbackToDeviceSpeech();
+        } else {
+          setSpeechPlaybackError(t.playbackError);
+        }
       };
       await audio.play();
       if (speechRequestRef.current === requestId) {
@@ -86,7 +90,11 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
       clearAudio();
       setIsSpeaking(false);
       setIsPreparingSpeech(false);
-      setSpeechPlaybackError(error.message || t.playbackError);
+      if (fallbackToDeviceSpeech) {
+        fallbackToDeviceSpeech();
+      } else {
+        setSpeechPlaybackError(error.message || t.playbackError);
+      }
     }
   };
 
@@ -154,56 +162,81 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
     const matchingVoice = availableVoices.find(
       (voice) => voice.lang.toLowerCase().split('-')[0] === languageCode
     );
+    const remoteEndpointReady = Boolean(getApiBaseUrl());
 
-    if (isNativeMobileApp() || !speech || !matchingVoice) {
+    const speakWithDeviceTts = (allowCloudFallback = true) => {
+      if (!speech || speechRequestRef.current !== requestId) return;
+      const utterance = new SpeechSynthesisUtterance(plainText);
+      utterance.lang = LANG_LOCALES[languageCode] || 'en-IN';
+      if (matchingVoice) utterance.voice = matchingVoice;
+      let started = false;
+      speechStartTimerRef.current = window.setTimeout(() => {
+        speechStartTimerRef.current = null;
+        if (!started && speechRequestRef.current === requestId) {
+          speech.cancel();
+          if (allowCloudFallback && remoteEndpointReady) {
+            void playGeminiSpeech(plainText, languageCode, requestId);
+          } else {
+            setIsSpeaking(false);
+            setSpeechPlaybackError(t.playbackError);
+          }
+        }
+      }, 2500);
+      utterance.onstart = () => {
+        started = true;
+        if (speechStartTimerRef.current) {
+          window.clearTimeout(speechStartTimerRef.current);
+          speechStartTimerRef.current = null;
+        }
+        if (speechRequestRef.current === requestId) setIsSpeaking(true);
+      };
+      utterance.onend = () => {
+        if (speechStartTimerRef.current) {
+          window.clearTimeout(speechStartTimerRef.current);
+          speechStartTimerRef.current = null;
+        }
+        if (speechRequestRef.current === requestId) setIsSpeaking(false);
+      };
+      utterance.onerror = (event) => {
+        if (speechStartTimerRef.current) {
+          window.clearTimeout(speechStartTimerRef.current);
+          speechStartTimerRef.current = null;
+        }
+        if (speechRequestRef.current !== requestId) return;
+        setIsSpeaking(false);
+        if (event.error !== 'canceled' && event.error !== 'interrupted') {
+          if (allowCloudFallback && remoteEndpointReady) {
+            void playGeminiSpeech(plainText, languageCode, requestId);
+          } else {
+            setSpeechPlaybackError(t.playbackError);
+          }
+        }
+      };
+      speech.speak(utterance);
+    };
+
+    if ((isNativeMobileApp() && remoteEndpointReady) || !speech || (!matchingVoice && !isNativeMobileApp() && remoteEndpointReady)) {
+      void playGeminiSpeech(
+        plainText,
+        languageCode,
+        requestId,
+        speech ? () => speakWithDeviceTts(false) : null
+      );
+      return;
+    }
+
+    if (!speech) {
       void playGeminiSpeech(plainText, languageCode, requestId);
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(plainText);
-    utterance.lang = LANG_LOCALES[languageCode] || 'en-IN';
-    if (matchingVoice) utterance.voice = matchingVoice;
-    let started = false;
-    speechStartTimerRef.current = window.setTimeout(() => {
-      speechStartTimerRef.current = null;
-      if (!started && speechRequestRef.current === requestId) {
-        speech.cancel();
-        void playGeminiSpeech(plainText, languageCode, requestId);
-      }
-    }, 2500);
-    utterance.onstart = () => {
-      started = true;
-      if (speechStartTimerRef.current) {
-        window.clearTimeout(speechStartTimerRef.current);
-        speechStartTimerRef.current = null;
-      }
-      if (speechRequestRef.current === requestId) setIsSpeaking(true);
-    };
-    utterance.onend = () => {
-      if (speechStartTimerRef.current) {
-        window.clearTimeout(speechStartTimerRef.current);
-        speechStartTimerRef.current = null;
-      }
-      if (speechRequestRef.current === requestId) setIsSpeaking(false);
-    };
-    utterance.onerror = (event) => {
-      if (speechStartTimerRef.current) {
-        window.clearTimeout(speechStartTimerRef.current);
-        speechStartTimerRef.current = null;
-      }
-      if (speechRequestRef.current !== requestId) return;
-      setIsSpeaking(false);
-      if (event.error !== 'canceled' && event.error !== 'interrupted') {
-        void playGeminiSpeech(plainText, languageCode, requestId);
-      }
-    };
-    speech.speak(utterance);
+    speakWithDeviceTts(true);
   };
 
   if (isUser) {
     return (
       <div className="flex justify-end mb-4 animate-fade-in">
-        <div className="max-w-2xl bg-slate-900 text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-md">
+        <div className="max-w-[88%] sm:max-w-2xl break-words bg-slate-900 text-white rounded-2xl rounded-tr-sm px-3.5 sm:px-4 py-3 shadow-md">
           <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
           {message.originalRomanized && (
             <p className="text-xs text-amber-200/80 italic mt-1 font-editorial border-t border-slate-800 pt-1">
@@ -233,14 +266,14 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
   }
 
   return (
-    <div className="flex items-start space-x-3 mb-6 animate-fade-in">
-      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 flex-shrink-0 flex items-center justify-center text-slate-950 shadow-md shadow-amber-500/20 mt-0.5 border border-amber-300/40">
-        <Scale className="w-5 h-5" />
+    <div className="flex items-start gap-2.5 sm:gap-3 mb-5 sm:mb-6 animate-fade-in">
+      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 flex-shrink-0 flex items-center justify-center text-slate-950 shadow-md shadow-amber-500/20 mt-0.5 border border-amber-300/40">
+        <Scale className="w-4 h-4 sm:w-5 sm:h-5" />
       </div>
 
-      <div className="flex-1 max-w-3xl editorial-card bg-white dark:bg-slate-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl rounded-tl-xs p-4 sm:p-6 shadow-sm space-y-4">
+      <div className="flex-1 min-w-0 max-w-3xl editorial-card bg-white dark:bg-slate-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl rounded-tl-xs p-3.5 sm:p-6 shadow-sm space-y-3 sm:space-y-4">
         {/* Header / Meta */}
-        <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800 pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 dark:border-stone-800 pb-2.5">
           <div className="flex items-center space-x-2 flex-wrap gap-1">
             <span className="font-cinzel text-xs font-bold text-stone-900 dark:text-stone-100 tracking-wider uppercase">
               {t.appName}
@@ -336,7 +369,7 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
             {speechPlaybackError}
           </p>
         )}
-        <div className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+        <div className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed break-words [overflow-wrap:anywhere]">
           <MarkdownContent content={message.content} />
         </div>
 

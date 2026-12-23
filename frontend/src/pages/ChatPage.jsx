@@ -145,8 +145,8 @@ export default function ChatPage({ currentLang, setCurrentLang, initialPrompt, o
   const voiceStatus = speech.isListening ? t.listening : speech.isTranscribing ? t.transcribing : t.voiceReady;
 
   return (
-    <div className="page-enter mx-auto flex max-w-4xl flex-col py-6">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-200 dark:border-stone-800 pb-5">
+    <div className="page-enter mx-auto flex max-w-4xl flex-col py-3 sm:py-6">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 border-b border-stone-200 dark:border-stone-800 pb-4 sm:pb-5">
         <div>
           <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400 font-bold tracking-widest uppercase block">
             STATUTORY INQUIRY DISPATCH · CITIZEN COUNSEL
@@ -288,7 +288,7 @@ export default function ChatPage({ currentLang, setCurrentLang, initialPrompt, o
         </div>
       )}
 
-      <div className="min-h-[360px] space-y-1 py-6">
+      <div className="min-h-[220px] sm:min-h-[360px] space-y-1 py-4 sm:py-6">
         {messages.map((message, index) => (
           <ChatMessage
             key={`${message.role}-${index}-${message.content.slice(0, 18)}`}
@@ -316,7 +316,7 @@ export default function ChatPage({ currentLang, setCurrentLang, initialPrompt, o
         </div>
       )}
 
-      <div className="sticky bottom-3 rounded-2xl border border-teal-200 bg-white p-2 shadow-lg dark:border-teal-900 dark:bg-slate-900">
+      <div className="sticky bottom-1.5 sm:bottom-3 rounded-2xl border border-teal-200 bg-white p-2 shadow-lg dark:border-teal-900 dark:bg-slate-900">
         <div className="flex items-end gap-2">
           <VoiceInputButton
             isStarting={speech.isStarting}

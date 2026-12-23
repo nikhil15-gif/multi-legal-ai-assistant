@@ -105,7 +105,7 @@ export default function App() {
       <DisclaimerBanner currentLang={currentLang} />
 
       {/* Main Page Workspace */}
-      <main className="app-main relative flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+      <main className="app-main relative flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pb-8 sm:pb-10 overflow-x-clip">
         {currentPage === 'home' && (
           <HomePage
             onNavigate={setCurrentPage}

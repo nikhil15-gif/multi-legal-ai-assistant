@@ -9,11 +9,11 @@ export default function SourceCard({ citation, currentLang }) {
   const isPreTransition = citation.temporal_validity && citation.temporal_validity.toLowerCase().includes('pre-');
 
   return (
-    <div className="editorial-card bg-stone-50/60 dark:bg-slate-900/80 border border-stone-200/90 dark:border-stone-800 rounded-xl p-4 shadow-2xs hover:border-amber-400/60 transition">
+    <div className="editorial-card bg-stone-50/60 dark:bg-slate-900/80 border border-stone-200/90 dark:border-stone-800 rounded-xl p-3.5 sm:p-4 shadow-2xs hover:border-amber-400/60 transition min-w-0 break-words">
       <div className="flex flex-wrap items-start justify-between gap-1.5">
-        <div className="flex items-center space-x-2 flex-wrap gap-1">
+        <div className="flex items-center flex-wrap gap-1.5 min-w-0 max-w-full">
           <FileBadge2 className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-          <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded border border-amber-300/60 bg-amber-100/60 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 uppercase tracking-wide">
+          <span className="text-[11px] sm:text-xs font-mono font-bold px-2 py-0.5 rounded border border-amber-300/60 bg-amber-100/60 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 uppercase tracking-wide max-w-full whitespace-normal break-words">
             {citation.act_name}
           </span>
           <span className="text-xs font-mono font-bold text-stone-800 dark:text-stone-200">

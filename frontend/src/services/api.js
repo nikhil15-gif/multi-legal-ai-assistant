@@ -5,15 +5,38 @@
  */
 
 import {
+  askOfflineDocument,
   buildOfflineChatResponse,
+  deleteOfflineDocument,
   getOfflineEmergencyContacts,
   getOfflineLawyerById,
   getOfflineLawyers,
   getOfflineLegalCategories,
   getOfflineLegalProvision,
   getOfflineStatuteRegistry,
-  searchOfflineLegalKnowledge
+  searchOfflineLegalKnowledge,
+  summarizeOfflineDocument,
+  uploadOfflineDocument
 } from './offlineLegalFallback';
+import {
+  askDirectGeminiDocument,
+  callDirectGeminiChat,
+  callDirectGeminiTranscribe,
+  deleteDirectGeminiDocument,
+  getStoredGeminiKey,
+  hasDirectGeminiKey,
+  setStoredGeminiKey,
+  summarizeDirectGeminiDocument,
+  testDirectGeminiKey,
+  uploadDirectGeminiDocument
+} from './directGeminiMobile';
+
+export {
+  getStoredGeminiKey,
+  setStoredGeminiKey,
+  hasDirectGeminiKey,
+  testDirectGeminiKey
+};
 
 const API_URL_STORAGE_KEY = 'legalsaathi_api_url';
 const UNREACHABLE_HTTP_CODES = new Set([502, 503, 504, 530]);
@@ -112,9 +135,15 @@ export function getApiBaseUrl() {
     return `${envUrl}/api`;
   }
   if (isNativeMobileApp()) {
-    return 'http://10.0.2.2:8000/api';
+    return '';
   }
   return '/api';
+}
+
+export function shouldUseRemoteVoiceEndpoint() {
+  if (hasDirectGeminiKey()) return true;
+  const base = getApiBaseUrl();
+  return Boolean(base) && !isOfflineCooldownActive();
 }
 
 export async function testBackendUrl(candidateUrl) {
@@ -122,7 +151,16 @@ export async function testBackendUrl(candidateUrl) {
   const cleaned = normalizeServerInput(candidateUrl);
   const targetBase = cleaned
     ? `${cleaned}/api`
-    : (isNativeMobileApp() ? 'http://10.0.2.2:8000/api' : '/api');
+    : (isNativeMobileApp() ? '' : '/api');
+
+  if (!targetBase) {
+    return {
+      ok: true,
+      apiBase: 'Standalone (On-Device)',
+      cleanedOrigin: '',
+      data: { knowledge_base_records: getOfflineLegalCategories().length ? 19 : 0 }
+    };
+  }
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 5000);
@@ -168,7 +206,17 @@ export async function sendChatMessage(
     ai_provider: aiProvider || 'auto'
   };
 
-  if (isOfflineCooldownActive()) {
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) {
+    if (hasDirectGeminiKey()) {
+      return callDirectGeminiChat({
+        query,
+        language,
+        history,
+        jurisdictionState,
+        incidentDate
+      });
+    }
     return buildOfflineChatResponse({
       query,
       language,
@@ -179,13 +227,16 @@ export async function sendChatMessage(
   }
 
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/chat`, {
+    const response = await fetchWithTimeout(`${apiBase}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }, 25000);
     if (isUnexpectedResponse(response)) {
       markServerUnreachable();
+      if (hasDirectGeminiKey()) {
+        return callDirectGeminiChat({ query, language, history, jurisdictionState, incidentDate });
+      }
       return buildOfflineChatResponse({
         query,
         language,
@@ -203,6 +254,9 @@ export async function sendChatMessage(
   } catch (err) {
     if (isNetworkFailure(err)) {
       markServerUnreachable();
+      if (hasDirectGeminiKey()) {
+        return callDirectGeminiChat({ query, language, history, jurisdictionState, incidentDate });
+      }
       return buildOfflineChatResponse({
         query,
         language,
@@ -216,6 +270,14 @@ export async function sendChatMessage(
 }
 
 export async function transcribeAudioRecording(audioBlob, language = 'auto') {
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) {
+    if (hasDirectGeminiKey()) {
+      return callDirectGeminiTranscribe(audioBlob, language);
+    }
+    throw new Error('No backend server connected. Using on-device speech mode or configure Gemini Key in Settings.');
+  }
+
   const formData = new FormData();
   const extension = audioBlob.type.includes('mp4')
     ? 'mp4'
@@ -228,13 +290,16 @@ export async function transcribeAudioRecording(audioBlob, language = 'auto') {
   const timeoutId = setTimeout(() => controller.abort(), 20_000);
   let response;
   try {
-    response = await fetch(`${getApiBaseUrl()}/speech/transcribe?language=${encodeURIComponent(language)}`, {
+    response = await fetch(`${apiBase}/speech/transcribe?language=${encodeURIComponent(language)}`, {
       method: 'POST',
       body: formData,
       signal: controller.signal
     });
   } catch (error) {
     markServerUnreachable();
+    if (hasDirectGeminiKey()) {
+      return callDirectGeminiTranscribe(audioBlob, language);
+    }
     if (error.name === 'AbortError') {
       throw new Error('Voice server timed out. Check your backend connection in Settings or try a shorter clip.');
     }
@@ -251,11 +316,15 @@ export async function transcribeAudioRecording(audioBlob, language = 'auto') {
 }
 
 export async function synthesizeSpeech(text, language = 'en') {
+  const apiBase = getApiBaseUrl();
+  if (!apiBase) {
+    throw new Error('No remote voice server configured.');
+  }
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 25_000);
   let response;
   try {
-    response = await fetch(`${getApiBaseUrl()}/speech/synthesize`, {
+    response = await fetch(`${apiBase}/speech/synthesize`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, language }),
@@ -284,9 +353,10 @@ export async function synthesizeSpeech(text, language = 'en') {
 }
 
 export async function normalizeScript(text, language = 'auto') {
-  if (!text || !text.trim() || isOfflineCooldownActive()) return { text, language, converted: false };
+  const apiBase = getApiBaseUrl();
+  if (!text || !text.trim() || !apiBase || isOfflineCooldownActive()) return { text, language, converted: false };
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/speech/normalize-script`, {
+    const response = await fetchWithTimeout(`${apiBase}/speech/normalize-script`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, language })
@@ -299,34 +369,68 @@ export async function normalizeScript(text, language = 'auto') {
 }
 
 export async function fetchAiStatus() {
-  if (isOfflineCooldownActive()) {
-    throw new Error('Backend offline cooldown active');
+  const apiBase = getApiBaseUrl();
+  const buildLocalStatus = () => {
+    if (hasDirectGeminiKey()) {
+      return {
+        provider: 'gemini',
+        ollama_reachable: false,
+        target_model_installed: false,
+        gemini_configured: true,
+        gemini_reachable: true,
+        gemini_model: 'gemini-3-flash-preview',
+        active_model: 'gemini-3-flash-preview (Mobile Data)',
+        is_ready: true,
+        speech_ready: true,
+        message: 'Direct Mobile-Data Gemini Flash active (runs via your phone data).'
+      };
+    }
+    return {
+      provider: 'on-device',
+      ollama_reachable: false,
+      target_model_installed: false,
+      gemini_configured: false,
+      gemini_reachable: false,
+      active_model: 'On-Device Legal Engine',
+      is_ready: true,
+      speech_ready: typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+      message: 'Standalone On-Device Mode active (19 Laws · 20 Advocates · Android Voice).'
+    };
+  };
+
+  if (!apiBase || isOfflineCooldownActive()) {
+    return buildLocalStatus();
   }
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/ai/status`, {}, 3500);
+    const response = await fetchWithTimeout(`${apiBase}/ai/status`, {}, 3500);
     if (!response.ok || isUnexpectedResponse(response)) {
       if (isUnexpectedResponse(response)) markServerUnreachable();
+      if (hasDirectGeminiKey() || isNativeMobileApp()) return buildLocalStatus();
       throw new Error('Failed to fetch AI provider status');
     }
     markServerReachable();
     return response.json();
   } catch (err) {
     if (isNetworkFailure(err)) markServerUnreachable();
+    if (hasDirectGeminiKey() || isNativeMobileApp()) return buildLocalStatus();
     throw err;
   }
 }
 
 export async function fetchHealth() {
-  const response = await fetchWithTimeout(`${getApiBaseUrl()}/health`, {}, 3500);
+  const apiBase = getApiBaseUrl();
+  if (!apiBase) return { status: 'healthy', mode: 'on-device' };
+  const response = await fetchWithTimeout(`${apiBase}/health`, {}, 3500);
   if (!response.ok) throw new Error('Backend health check failed');
   markServerReachable();
   return response.json();
 }
 
 export async function fetchLegalCategories() {
-  if (isOfflineCooldownActive()) return getOfflineLegalCategories();
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) return getOfflineLegalCategories();
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/categories`, {}, 3500);
+    const response = await fetchWithTimeout(`${apiBase}/legal/categories`, {}, 3500);
     if (isUnexpectedResponse(response)) {
       markServerUnreachable();
       return getOfflineLegalCategories();
@@ -344,13 +448,14 @@ export async function fetchLegalCategories() {
 }
 
 export async function searchLegalKnowledge(query = '', category = '', jurisdiction = 'National') {
-  if (isOfflineCooldownActive()) return searchOfflineLegalKnowledge(query, category, jurisdiction);
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) return searchOfflineLegalKnowledge(query, category, jurisdiction);
   const params = new URLSearchParams();
   if (query) params.append('q', query);
   if (category) params.append('category', category);
   if (jurisdiction) params.append('jurisdiction', jurisdiction);
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/search?${params.toString()}`, {}, 3500);
+    const response = await fetchWithTimeout(`${apiBase}/legal/search?${params.toString()}`, {}, 3500);
     if (isUnexpectedResponse(response)) {
       markServerUnreachable();
       return searchOfflineLegalKnowledge(query, category, jurisdiction);
@@ -378,9 +483,10 @@ export async function compareRetrieval(query, jurisdiction = 'National', inciden
 }
 
 export async function fetchStatuteRegistry() {
-  if (isOfflineCooldownActive()) return getOfflineStatuteRegistry();
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) return getOfflineStatuteRegistry();
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/sources/registry`, {}, 3500);
+    const response = await fetchWithTimeout(`${apiBase}/legal/sources/registry`, {}, 3500);
     if (isUnexpectedResponse(response)) {
       markServerUnreachable();
       return getOfflineStatuteRegistry();
@@ -398,7 +504,9 @@ export async function fetchStatuteRegistry() {
 }
 
 export async function updateStatuteSource(payload) {
-  const response = await fetch(`${getApiBaseUrl()}/legal/sources/update`, {
+  const apiBase = getApiBaseUrl();
+  if (!apiBase) throw new Error('Updating the statute registry requires a connected backend server in Settings.');
+  const response = await fetch(`${apiBase}/legal/sources/update`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -409,8 +517,10 @@ export async function updateStatuteSource(payload) {
 }
 
 export async function fetchLegalProvision(documentId) {
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) return getOfflineLegalProvision(documentId);
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/provisions/${documentId}`);
+    const response = await fetchWithTimeout(`${apiBase}/legal/provisions/${documentId}`);
     if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineLegalProvision(documentId);
     if (!response.ok) throw new Error('Failed to fetch legal provision');
     return response.json();
@@ -421,8 +531,10 @@ export async function fetchLegalProvision(documentId) {
 }
 
 export async function fetchEmergencyContacts() {
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) return getOfflineEmergencyContacts();
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/emergency/contacts`);
+    const response = await fetchWithTimeout(`${apiBase}/emergency/contacts`);
     if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineEmergencyContacts();
     if (!response.ok) throw new Error('Failed to fetch emergency contacts');
     return response.json();
@@ -433,23 +545,49 @@ export async function fetchEmergencyContacts() {
 }
 
 export async function uploadDocument(file, redactPii = true) {
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) {
+    return hasDirectGeminiKey()
+      ? uploadDirectGeminiDocument(file, redactPii)
+      : uploadOfflineDocument(file, redactPii);
+  }
   const formData = new FormData();
   formData.append('file', file);
   formData.append('redact_pii', redactPii.toString());
 
-  const response = await fetch(`${getApiBaseUrl()}/documents/upload`, {
-    method: 'POST',
-    body: formData
-  });
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || 'Failed to upload document');
+  try {
+    const response = await fetch(`${apiBase}/documents/upload`, {
+      method: 'POST',
+      body: formData
+    });
+    if (isUnexpectedResponse(response)) {
+      markServerUnreachable();
+      return hasDirectGeminiKey()
+        ? uploadDirectGeminiDocument(file, redactPii)
+        : uploadOfflineDocument(file, redactPii);
+    }
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || 'Failed to upload document');
+    }
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      markServerUnreachable();
+      return hasDirectGeminiKey()
+        ? uploadDirectGeminiDocument(file, redactPii)
+        : uploadOfflineDocument(file, redactPii);
+    }
+    throw err;
   }
-  return response.json();
 }
 
 export async function askDocument(docId, question, language = 'auto', purgeAfter = false) {
-  const response = await fetch(`${getApiBaseUrl()}/documents/ask`, {
+  if (docId?.startsWith('mobile-doc-')) return askDirectGeminiDocument(docId, question, language);
+  if (docId?.startsWith('local-txt-')) return askOfflineDocument(docId, question, language);
+  const apiBase = getApiBaseUrl();
+  if (!apiBase) throw new Error('Document session requires a connected backend server.');
+  const response = await fetch(`${apiBase}/documents/ask`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -467,7 +605,11 @@ export async function askDocument(docId, question, language = 'auto', purgeAfter
 }
 
 export async function summarizeDocument(docId, language = 'en', purgeAfter = false) {
-  const response = await fetch(`${getApiBaseUrl()}/documents/summarize`, {
+  if (docId?.startsWith('mobile-doc-')) return summarizeDirectGeminiDocument(docId, language);
+  if (docId?.startsWith('local-txt-')) return summarizeOfflineDocument(docId, language);
+  const apiBase = getApiBaseUrl();
+  if (!apiBase) throw new Error('Document session requires a connected backend server.');
+  const response = await fetch(`${apiBase}/documents/summarize`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -484,7 +626,11 @@ export async function summarizeDocument(docId, language = 'en', purgeAfter = fal
 }
 
 export async function deleteDocument(docId) {
-  const response = await fetch(`${getApiBaseUrl()}/documents/${docId}`, {
+  if (docId?.startsWith('mobile-doc-')) return deleteDirectGeminiDocument(docId);
+  if (docId?.startsWith('local-txt-')) return deleteOfflineDocument(docId);
+  const apiBase = getApiBaseUrl();
+  if (!apiBase) return { doc_id: docId, success: true, message: 'Removed locally.' };
+  const response = await fetch(`${apiBase}/documents/${docId}`, {
     method: 'DELETE'
   });
   const data = await response.json().catch(() => ({}));
@@ -521,7 +667,8 @@ export async function fetchFeedbackCategories() {
 
 export async function fetchLawyers({ query = '', specialization = '', city = '', court = '', language = '', legalAid = false } = {}) {
   const filterArgs = { query, specialization, city, court, language, legalAid };
-  if (isOfflineCooldownActive()) return getOfflineLawyers(filterArgs);
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) return getOfflineLawyers(filterArgs);
   const params = new URLSearchParams();
   if (query) params.append('q', query);
   if (specialization && specialization !== 'All') params.append('specialization', specialization);
@@ -530,7 +677,7 @@ export async function fetchLawyers({ query = '', specialization = '', city = '',
   if (language && language !== 'All') params.append('language', language);
   if (legalAid) params.append('legal_aid', 'true');
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/lawyers?${params.toString()}`, {}, 3500);
+    const response = await fetchWithTimeout(`${apiBase}/lawyers?${params.toString()}`, {}, 3500);
     if (isUnexpectedResponse(response)) {
       markServerUnreachable();
       return getOfflineLawyers(filterArgs);
@@ -548,8 +695,10 @@ export async function fetchLawyers({ query = '', specialization = '', city = '',
 }
 
 export async function fetchLawyerById(lawyerId) {
+  const apiBase = getApiBaseUrl();
+  if (!apiBase || isOfflineCooldownActive()) return getOfflineLawyerById(lawyerId);
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/lawyers/${lawyerId}`);
+    const response = await fetchWithTimeout(`${apiBase}/lawyers/${lawyerId}`);
     if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineLawyerById(lawyerId);
     if (!response.ok) throw new Error('Failed to load lawyer details');
     return response.json();

@@ -6,22 +6,20 @@ import {
 } from 'lucide-react';
 import { TRANSLATIONS } from '../services/i18n';
 import { fetchLawyers, bookConsultation } from '../services/api';
-import { getOfflineLawyers } from '../services/offlineLegalFallback';
 
 export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
-  const initialDirectory = useMemo(() => getOfflineLawyers(), []);
 
-  const [lawyers, setLawyers] = useState(initialDirectory.lawyers || []);
-  const [loading, setLoading] = useState(false);
+  const [lawyers, setLawyers] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSpecialization, setSelectedSpecialization] = useState('All');
   const [selectedCity, setSelectedCity] = useState('All');
   const [selectedLanguage, setSelectedLanguage] = useState('All');
   const [legalAidOnly, setLegalAidOnly] = useState(false);
-  const [availableCities, setAvailableCities] = useState(initialDirectory.available_cities || []);
-  const [availableSpecializations, setAvailableSpecializations] = useState(initialDirectory.available_specializations || []);
-  const [availableLanguages, setAvailableLanguages] = useState(initialDirectory.available_languages || []);
+  const [availableCities, setAvailableCities] = useState([]);
+  const [availableSpecializations, setAvailableSpecializations] = useState([]);
+  const [availableLanguages, setAvailableLanguages] = useState([]);
 
   // Modal State
   const [bookingLawyer, setBookingLawyer] = useState(null);
@@ -39,17 +37,15 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
   const [bookingError, setBookingError] = useState(null);
 
   const loadLawyersData = async () => {
-    const filterArgs = {
-      query: searchQuery,
-      specialization: selectedSpecialization,
-      city: selectedCity,
-      language: selectedLanguage,
-      legalAid: legalAidOnly
-    };
-    const instant = getOfflineLawyers(filterArgs);
-    setLawyers(instant.lawyers || []);
+    setLoading(true);
     try {
-      const data = await fetchLawyers(filterArgs);
+      const data = await fetchLawyers({
+        query: searchQuery,
+        specialization: selectedSpecialization,
+        city: selectedCity,
+        language: selectedLanguage,
+        legalAid: legalAidOnly
+      });
       setLawyers(data.lawyers || []);
       if (data.available_cities) setAvailableCities(data.available_cities);
       if (data.available_specializations) setAvailableSpecializations(data.available_specializations);
@@ -386,7 +382,7 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
               </div>
 
               {/* Bottom Actions: Call, Email, Book Consultation */}
-              <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <a
                     href={`tel:${adv.phone.replace(/[^0-9+]/g, '')}`}
@@ -421,8 +417,8 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
 
       {/* Consultation Booking Modal */}
       {bookingLawyer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm">
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
             {/* Close Button */}
             <button
               onClick={handleCloseBooking}

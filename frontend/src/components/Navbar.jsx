@@ -67,18 +67,18 @@ export default function Navbar({
         <div className="flex flex-wrap lg:flex-nowrap items-center justify-between min-h-[4rem] py-2 gap-x-3 gap-y-2">
           {/* 1. Logo & Brand with Properly Aligned Subtitle */}
           <div 
-            className="flex items-center gap-3 cursor-pointer group shrink-0 select-none mr-2 sm:mr-4"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer group shrink-0 select-none mr-1 sm:mr-4 min-w-0"
             onClick={() => setCurrentPage('home')}
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-md shadow-amber-500/20 group-hover:scale-105 transition-all shrink-0">
-              <Scale className="w-5 h-5 shrink-0" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-md shadow-amber-500/20 group-hover:scale-105 transition-all shrink-0">
+              <Scale className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
             </div>
-            <div className="flex flex-col justify-center shrink-0">
-              <div className="flex items-center gap-2">
-                <span className="font-cinzel font-bold text-base sm:text-lg tracking-wider text-amber-100 uppercase whitespace-nowrap">
+            <div className="flex flex-col justify-center shrink-0 min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-cinzel font-bold text-sm sm:text-lg tracking-wider text-amber-100 uppercase whitespace-nowrap">
                   {t.appName}
                 </span>
-                <span className="text-[10px] font-mono font-bold bg-amber-950/90 text-amber-300 border border-amber-600/40 px-1.5 py-0.5 rounded tracking-wider shrink-0">
+                <span className="hidden sm:inline-block text-[10px] font-mono font-bold bg-amber-950/90 text-amber-300 border border-amber-600/40 px-1.5 py-0.5 rounded tracking-wider shrink-0">
                   GAZETTE
                 </span>
               </div>
@@ -120,7 +120,7 @@ export default function Navbar({
               <select
                 value={currentLang}
                 onChange={(e) => setCurrentLang(e.target.value)}
-                className="appearance-none bg-transparent text-xs font-semibold text-amber-100 pl-8 pr-7 h-full focus:outline-none cursor-pointer tracking-wide"
+                className="appearance-none bg-transparent text-xs font-semibold text-amber-100 pl-7 sm:pl-8 pr-6 sm:pr-7 h-full max-w-[132px] sm:max-w-none truncate focus:outline-none cursor-pointer tracking-wide"
                 aria-label={t.languageSelect}
               >
                 <option value="auto" className="bg-slate-950 text-amber-300 font-bold">🌐 Auto-Detect</option>

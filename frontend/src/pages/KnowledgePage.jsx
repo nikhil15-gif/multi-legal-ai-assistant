@@ -20,22 +20,18 @@ import {
   updateStatuteSource,
   compareRetrieval
 } from '../services/api';
-import {
-  getOfflineLegalCategories,
-  searchOfflineLegalKnowledge
-} from '../services/offlineLegalFallback';
 import { TRANSLATIONS } from '../services/i18n';
 
 export default function KnowledgePage({ currentLang, onAskAboutTopic }) {
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
   const [activeTab, setActiveTab] = useState('explorer'); // 'explorer', 'registry', 'benchmark'
 
-  // Explorer state (seeded immediately from bundled dataset for instant zero-spinner rendering)
-  const [categories, setCategories] = useState(() => getOfflineLegalCategories());
+  // Explorer state
+  const [categories, setCategories] = useState([]);
   const [selected, setSelected] = useState('');
   const [query, setQuery] = useState('');
-  const [records, setRecords] = useState(() => searchOfflineLegalKnowledge('', '').results || []);
-  const [loading, setLoading] = useState(false);
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedRecord, setSelectedRecord] = useState(null);
 
   // Registry state
@@ -58,7 +54,7 @@ export default function KnowledgePage({ currentLang, onAskAboutTopic }) {
   const [comparing, setComparing] = useState(false);
 
   const loadExplorer = async (nextQuery = query, nextCategory = selected) => {
-    setRecords(searchOfflineLegalKnowledge(nextQuery, nextCategory).results || []);
+    setLoading(true);
     try {
       const result = await searchLegalKnowledge(nextQuery, nextCategory);
       setRecords(result.results || []);
@@ -141,8 +137,8 @@ export default function KnowledgePage({ currentLang, onAskAboutTopic }) {
       : record.simplified_explanation;
 
   return (
-    <div className="page-enter mx-auto max-w-6xl space-y-6 py-7">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-5">
+    <div className="page-enter mx-auto max-w-6xl space-y-5 sm:space-y-6 py-4 sm:py-7">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-4 sm:pb-5">
         <div>
           <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400 font-bold tracking-widest uppercase block">
             OFFICIAL COMPENDIUM · BHARAT STATUTES
@@ -155,7 +151,7 @@ export default function KnowledgePage({ currentLang, onAskAboutTopic }) {
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800 text-xs font-semibold">
+        <div className="flex flex-wrap sm:flex-nowrap w-full sm:w-auto gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800 text-xs font-semibold">
           <button
             onClick={() => setActiveTab('explorer')}
             className={`rounded-lg px-3 py-1.5 transition ${
@@ -457,8 +453,8 @@ export default function KnowledgePage({ currentLang, onAskAboutTopic }) {
 
           {/* Modal for Recording Statute Update */}
           {showUpdateModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in">
-              <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4 animate-fade-in">
+              <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 shadow-xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                   <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <GitBranch className="w-4 h-4 text-teal-600" />

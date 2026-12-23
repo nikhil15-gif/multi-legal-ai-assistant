@@ -43,7 +43,22 @@ const FOLLOW_UP_BY_LANG = {
   ]
 };
 
-function detectOfflineLanguage(text, requestedLang = 'auto') {
+export function getOfflineFollowUps(lang = 'en') {
+  return FOLLOW_UP_BY_LANG[lang] || FOLLOW_UP_BY_LANG.en;
+}
+
+const SYNONYM_MAP = [
+  { match: /(police|fir|station|complaint|arrest|custody|bns|bnss|ipc|crpc|thana|ದೂರು|ಪೊಲೀಸ್|पुलिस|एफआईआर|गिरफ्तारी)/i, expand: 'fir police arrest cognizable complaint bnss bns zero fir' },
+  { match: /(land|property|boundary|encroach|khata|tenant|rent|evict|house|lease|plot|ಜಮೀನು|ಮನೆ|ಒತ್ತುವರಿ|ಬಾಡಿಗೆ|ज़मीन|संपत्ति|किराया)/i, expand: 'land property boundary demarcation revenue tenant eviction suit civil' },
+  { match: /(cyber|fraud|scam|upi|otp|bank|hack|phish|online|money|1930|ಸೈಬರ್|ವಂಚನೆ|ಹಣ|साइबर|धोखाधड़ी|ऑनलाइन)/i, expand: 'cyber fraud 1930 bank online cheating financial it act' },
+  { match: /(salary|wage|pf|job|employ|fired|terminat|boss|office|company|ಸಂಬಳ|ಕೆಲಸ|वेतन|नौकरी)/i, expand: 'wages salary payment labour employment termination industrial' },
+  { match: /(consumer|defect|refund|warranty|replace|shop|product|seller|order|amazon|flipkart|ಗ್ರಾಹಕ|उपभोक्ता)/i, expand: 'consumer protection refund defective product unfair trade 1915' },
+  { match: /(women|woman|wife|husband|domestic|dowry|harass|violence|stalk|assault|ಮಹಿಳೆ|ಕೌಟುಂಬಿಕ|ದೌರ್ಜನ್ಯ|महिला|घरेलू हिंसा|दहेज)/i, expand: 'women domestic violence protection dowry harassment maintenance 1091' },
+  { match: /(rti|bribe|corrupt|government|officer|office|delay|ಮಾಹಿತಿ ಹಕ್ಕು|आरटीआई|रिश्वत)/i, expand: 'right to information rti public authority appeal' },
+  { match: /(cheque|bounce|138|loan|recovery|harass|notice|court|bail|divorce)/i, expand: 'cheque negotiable bail legal aid notice court' }
+];
+
+export function detectOfflineLanguage(text, requestedLang = 'auto') {
   if (/[\u0C80-\u0CFF]/.test(text)) return 'kn';
   if (/[\u0B80-\u0BFF]/.test(text)) return 'ta';
   if (/[\u0C00-\u0C7F]/.test(text)) return 'te';
@@ -57,7 +72,7 @@ function detectOfflineLanguage(text, requestedLang = 'auto') {
   return 'en';
 }
 
-function detectOfflineEmergency(text) {
+export function detectOfflineEmergency(text) {
   if (!text) return null;
   const matched = EMERGENCY_PATTERNS.some((pattern) => pattern.test(text));
   if (!matched) return null;
@@ -124,7 +139,13 @@ export function searchOfflineLegalKnowledge(query = '', category = '', jurisdict
   }
 
   if (cleanQuery) {
-    const tokens = cleanQuery
+    let enriched = cleanQuery;
+    for (const rule of SYNONYM_MAP) {
+      if (rule.match.test(cleanQuery)) {
+        enriched += ` ${rule.expand}`;
+      }
+    }
+    const tokens = enriched
       .toLowerCase()
       .split(/[\s,.;:!?/()]+/)
       .filter((t) => t.length >= 2);
@@ -310,17 +331,17 @@ export function buildOfflineChatResponse({
       .join('\n\n');
 
     answer =
-      `**Offline Statutory Reference** _(Live AI server unreachable — showing built-in verified Indian laws)_\n\n` +
+      `**On-Device Statutory Reference** _(Running standalone on your phone — instant verified Indian laws)_\n\n` +
       `${sectionsText}\n\n` +
-      `> **Tip:** To enable full multilingual AI answers, voice transcription, and document analysis, open **Settings -> Backend API Endpoint** and connect your live LegalSaathi server URL.`;
+      `> **Tip:** To enable full generative AI chat in all 11 languages over mobile data, add your optional Gemini API Key or server URL in **Settings**.`;
   } else {
     answer =
-      `**Offline Mode Active** _(Live AI server is currently unreachable)_\n\n` +
-      `No exact built-in statutory card matched **"${query}"**, or your query uses regional wording requiring live AI translation.\n\n` +
-      `**What you can do right now:**\n` +
-      `- Browse all **19 verified provisions** offline in the **Laws** tab or contact an advocate in **Lawyers**.\n` +
+      `**On-Device Standalone Mode**\n\n` +
+      `No exact built-in statutory card matched **"${query}"**.\n\n` +
+      `**What works right now on your phone:**\n` +
+      `- Browse all **19 verified Indian laws** in **Laws** or contact an advocate directly in **Lawyers**.\n` +
       `- Call **112** (Police/Emergency), **1091** (Women Helpline), **1930** (Cyber Crime), or **15100** (Free NALSA Legal Aid).\n` +
-      `- Open **Settings -> Backend API Endpoint** to connect your LegalSaathi server for full AI answers in all 11 languages.`;
+      `- To ask open-ended custom legal questions in regional languages over mobile data, paste a free Gemini API Key or Backend URL in **Settings**.`;
   }
 
   return {
@@ -331,17 +352,147 @@ export function buildOfflineChatResponse({
     claim_citations: claimCitations,
     follow_up_questions: FOLLOW_UP_BY_LANG[targetLang] || FOLLOW_UP_BY_LANG.en,
     ai_provider: 'offline-bundle',
-    model_used: 'Bundled Statutory Knowledge Base (Offline)',
+    model_used: 'On-Device Statutory Knowledge Base',
     disclaimer: OFFLINE_LEGAL_DISCLAIMER,
     emergency_contact: emergencyContact,
     knowledge_covered: matched.length > 0,
     jurisdiction_state: jurisdictionState || 'National',
     incident_date: incidentDate || null,
     temporal_warning: null,
-    retrieval_mode_used: `${retrievalMode || 'hybrid'}-offline`,
+    retrieval_mode_used: `${retrievalMode || 'hybrid'}-on-device`,
     latency_seconds: 0.01,
     cached: false,
     cache_hit_type: null,
     native_script_query: null
   };
+}
+
+const offlineDocStore = new Map();
+
+function maskPiiOnDevice(rawText) {
+  let text = rawText;
+  const types = new Set();
+  let count = 0;
+
+  const patterns = [
+    { label: 'Aadhaar', re: /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, mask: '[REDACTED_AADHAAR]' },
+    { label: 'PAN', re: /\b[A-Z]{5}\d{4}[A-Z]\b/g, mask: '[REDACTED_PAN]' },
+    { label: 'Phone', re: /(?:\+91[\s-]?)?\b[6-9]\d{9}\b/g, mask: '[REDACTED_PHONE]' },
+    { label: 'Email', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, mask: '[REDACTED_EMAIL]' }
+  ];
+
+  for (const { label, re, mask } of patterns) {
+    text = text.replace(re, () => {
+      types.add(label);
+      count += 1;
+      return mask;
+    });
+  }
+  return { sanitized: text, count, types: Array.from(types) };
+}
+
+export async function uploadOfflineDocument(file, redactPii = true) {
+  const isText = file.type?.startsWith('text/') || /\.txt$/i.test(file.name);
+  if (!isText) {
+    throw new Error(
+      'PDF and scanned image OCR require a Gemini Key (for mobile data) or a LegalSaathi backend URL in Settings. Plain .txt documents work offline.'
+    );
+  }
+  const rawText = await file.text();
+  if (!rawText.trim()) {
+    throw new Error('This text file appears empty.');
+  }
+  const masked = redactPii
+    ? maskPiiOnDevice(rawText)
+    : { sanitized: rawText, count: 0, types: [] };
+
+  const docId = `local-txt-${Date.now()}`;
+  offlineDocStore.set(docId, {
+    filename: file.name,
+    text: masked.sanitized
+  });
+
+  return {
+    doc_id: docId,
+    filename: file.name,
+    file_type: 'text/plain',
+    page_count: 1,
+    extracted_length: masked.sanitized.length,
+    preview_text: masked.sanitized.slice(0, 1200),
+    ocr_used: false,
+    status: 'uploaded',
+    message: 'Text document parsed locally on device.',
+    pii_redacted: Boolean(redactPii),
+    pii_redacted_count: masked.count,
+    pii_types_detected: masked.types,
+    privacy_notice: 'Processed strictly in device RAM with zero network upload.',
+    retention_ttl_minutes: 60
+  };
+}
+
+export function summarizeOfflineDocument(docId, language = 'en') {
+  const entry = offlineDocStore.get(docId);
+  if (!entry) throw new Error('Document session not found. Please select the file again.');
+  const lines = entry.text
+    .split(/[\r\n.]+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 15);
+
+  const lower = entry.text.toLowerCase();
+  const nature = /lease|rent|tenant|landlord/.test(lower)
+    ? 'Rental / Lease Document'
+    : /salary|employ|termination|offer/.test(lower)
+      ? 'Employment Agreement / Notice'
+      : /notice|court|legal|advocate/.test(lower)
+        ? 'Legal Notice / Correspondence'
+        : 'Plain-Text Document';
+
+  const obligations = lines.filter((l) => /\b(shall|must|agree|pay|deposit|notice|within|days|rs|inr)\b/i.test(l)).slice(0, 4);
+  const cautions = lines.filter((l) => /\b(penalty|forfeit|terminate|evict|interest|breach|arbitration|indemnify|liable)\b/i.test(l)).slice(0, 4);
+
+  return {
+    doc_id: docId,
+    summary: `On-device plain-text extraction for "${entry.filename}" (${entry.text.length} characters).\n\n${lines.slice(0, 4).join('. ')}.`,
+    document_nature: nature,
+    parties_involved: [],
+    key_obligations: obligations.length ? obligations : lines.slice(0, 3),
+    potential_risks_or_cautions: cautions.length ? cautions : ['Connect a Gemini Key in Settings for full AI clause-by-clause review.'],
+    language,
+    document_purged: false
+  };
+}
+
+export function askOfflineDocument(docId, question, language = 'auto') {
+  const entry = offlineDocStore.get(docId);
+  if (!entry) throw new Error('Document session not found. Please select the file again.');
+  const tokens = (question || '').toLowerCase().split(/[\s,.;:!?]+/).filter((t) => t.length >= 2);
+  const sentences = entry.text.split(/(?<=[.!?])\s+|\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const matched = sentences
+    .map((s) => ({
+      s,
+      hits: tokens.reduce((acc, t) => acc + (s.toLowerCase().includes(t) ? 1 : 0), 0)
+    }))
+    .filter((x) => x.hits > 0)
+    .sort((a, b) => b.hits - a.hits)
+    .slice(0, 4)
+    .map((x) => x.s);
+
+  return {
+    doc_id: docId,
+    question,
+    answer: matched.length
+      ? `Matching passages found inside "${entry.filename}":\n\n${matched.map((m, i) => `${i + 1}. ${m}`).join('\n')}`
+      : `No exact keyword passage matched "${question}" in this text file. Try other keywords or add a Gemini Key in Settings for full AI Q&A.`,
+    language: detectOfflineLanguage(question, language),
+    relevant_excerpts: matched,
+    legal_terms_explained: [],
+    document_purged: false,
+    ai_provider: 'on-device',
+    model_used: 'On-Device Document Reader'
+  };
+}
+
+export function deleteOfflineDocument(docId) {
+  offlineDocStore.delete(docId);
+  return { doc_id: docId, success: true, message: 'Removed from device memory.' };
 }

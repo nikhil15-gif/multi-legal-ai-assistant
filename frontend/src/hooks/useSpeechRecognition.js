@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { transcribeAudioRecording, normalizeScript, isNativeMobileApp } from '../services/api';
+import { transcribeAudioRecording, normalizeScript, isNativeMobileApp, shouldUseRemoteVoiceEndpoint } from '../services/api';
 
 const LANGUAGE_CODE_MAP = {
   en: 'en-IN',
@@ -238,16 +238,34 @@ export function useSpeechRecognition(language = 'auto') {
       ? (window.SpeechRecognition || window.webkitSpeechRecognition)
       : null;
 
+    const remoteVoiceAvailable = shouldUseRemoteVoiceEndpoint();
     const backendVoiceCoolDown = Date.now() < backendVoiceRetryAfterRef.current;
-    const shouldUseBackendRecorder = (isNativeMobileApp() && (!backendVoiceCoolDown || !SpeechRecognition))
-      || !SpeechRecognition
-      || (preferBackendRecorderRef.current && hasMediaRecorder)
-      || (language === 'auto' && hasMediaRecorder && (!backendVoiceCoolDown || !SpeechRecognition));
+    const shouldUseBackendRecorder =
+      ((remoteVoiceAvailable && !backendVoiceCoolDown) && hasMediaRecorder && (isNativeMobileApp() || preferBackendRecorderRef.current || language === 'auto'))
+      || (!SpeechRecognition && hasMediaRecorder);
 
     if (!shouldUseBackendRecorder && SpeechRecognition) {
       try {
         clearRecordingResources();
         setIsStarting(true);
+
+        // Inside Capacitor Android WebView, request getUserMedia once first so Android shows
+        // its native RECORD_AUDIO permission dialog cleanly before SpeechRecognition starts.
+        if (isNativeMobileApp() && navigator.mediaDevices?.getUserMedia && microphonePermission !== 'granted') {
+          try {
+            const permStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            permStream.getTracks().forEach((tr) => tr.stop());
+            setMicrophonePermission('granted');
+          } catch (permErr) {
+            setIsStarting(false);
+            if (permErr?.name === 'NotAllowedError' || permErr?.name === 'SecurityError') {
+              setMicrophonePermission('denied');
+              setError('Microphone permission was denied. Enable Microphone for LegalSaathi AI in Android Settings.');
+              return;
+            }
+          }
+        }
+
         const recognition = new SpeechRecognition();
         recognitionRef.current = recognition;
 

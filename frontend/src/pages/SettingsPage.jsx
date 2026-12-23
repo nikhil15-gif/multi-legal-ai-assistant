@@ -15,7 +15,10 @@ import {
   setStoredBackendUrl,
   getApiBaseUrl,
   testBackendUrl,
-  isNativeMobileApp
+  isNativeMobileApp,
+  getStoredGeminiKey,
+  setStoredGeminiKey,
+  testDirectGeminiKey
 } from '../services/api';
 
 export default function SettingsPage({ currentLang, setCurrentLang, theme, toggleTheme, aiStatus, onRefreshAiStatus }) {
@@ -56,9 +59,34 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
 
   // Configurable Backend API Server URL (Local PC / Emulator / Cloud)
   const [serverUrlInput, setServerUrlInput] = useState(() => getStoredBackendUrl());
-  const [activeApiBase, setActiveApiBase] = useState(() => getApiBaseUrl());
+  const [activeApiBase, setActiveApiBase] = useState(() => getApiBaseUrl() || 'Standalone (On-Device)');
   const [testingServer, setTestingServer] = useState(false);
   const [serverStatusMsg, setServerStatusMsg] = useState(null);
+
+  // Optional Direct Mobile-Data Gemini API Key (Zero PC Needed)
+  const [geminiKeyInput, setGeminiKeyInput] = useState(() => getStoredGeminiKey());
+  const [testingGeminiKey, setTestingGeminiKey] = useState(false);
+  const [geminiKeyStatusMsg, setGeminiKeyStatusMsg] = useState(null);
+
+  const handleSaveGeminiKey = async (keyOverride = null) => {
+    const rawKey = keyOverride !== null ? keyOverride : geminiKeyInput;
+    if (keyOverride !== null) setGeminiKeyInput(keyOverride);
+    setGeminiKeyStatusMsg(null);
+    setTestingGeminiKey(true);
+    try {
+      const result = await testDirectGeminiKey(rawKey);
+      if (result.cleared) {
+        setGeminiKeyStatusMsg({ type: 'info', text: 'Cleared Gemini API Key (using On-Device / Backend mode).' });
+      } else {
+        setGeminiKeyStatusMsg({ type: 'success', text: `Verified! Direct mobile-data Gemini AI (${result.model}) is active.` });
+      }
+      await onRefreshAiStatus?.();
+    } catch (err) {
+      setGeminiKeyStatusMsg({ type: 'error', text: err.message });
+    } finally {
+      setTestingGeminiKey(false);
+    }
+  };
 
   const handleSaveServerUrl = async (urlOverride = null, shouldTest = true) => {
     const rawValue = urlOverride !== null ? urlOverride : serverUrlInput;
@@ -73,7 +101,7 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
         const probe = await testBackendUrl(rawValue);
         setStoredBackendUrl(probe.cleanedOrigin);
         setServerUrlInput(probe.cleanedOrigin);
-        setActiveApiBase(getApiBaseUrl());
+        setActiveApiBase(getApiBaseUrl() || 'Standalone (On-Device)');
         setServerStatusMsg({
           type: 'success',
           text: `Connected cleanly to ${probe.apiBase} (${probe.data?.knowledge_base_records ?? 0} statutes ready)`
@@ -90,10 +118,10 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
     } else {
       const saved = setStoredBackendUrl(rawValue);
       setServerUrlInput(saved);
-      setActiveApiBase(getApiBaseUrl());
+      setActiveApiBase(getApiBaseUrl() || 'Standalone (On-Device)');
       setServerStatusMsg({
         type: 'info',
-        text: `Saved endpoint: ${getApiBaseUrl()}`
+        text: `Saved endpoint: ${getApiBaseUrl() || 'Standalone (On-Device)'}`
       });
       onRefreshAiStatus?.();
     }
@@ -156,6 +184,10 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
   };
 
   useEffect(() => {
+    if (!getApiBaseUrl()) {
+      setLoadingReviews(false);
+      return;
+    }
     loadReviews(selectedFilter);
     loadCacheStats();
     fetchFeedbackCategories()
@@ -315,8 +347,8 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
               Switch between your local PC over Wi-Fi, Android Emulator loopback, or a deployed Cloud FastAPI URL anytime.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-mono text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-            <Smartphone className="h-3.5 w-3.5 text-teal-600" />
+          <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-mono text-slate-700 dark:bg-slate-800 dark:text-slate-300 break-all max-w-full">
+            <Smartphone className="h-3.5 w-3.5 text-teal-600 shrink-0" />
             {activeApiBase}
           </span>
         </div>
@@ -327,7 +359,7 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
             value={serverUrlInput}
             onChange={(e) => setServerUrlInput(e.target.value)}
             placeholder={isNativeMobileApp() ? 'http://192.168.1.10:8000 or https://your-api.onrender.com' : 'Leave blank for /api proxy, or enter https://your-api.onrender.com'}
-            className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-mono text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-mono text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
           <button
             type="button"
@@ -375,14 +407,14 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
           <button
             type="button"
             onClick={() => handleSaveServerUrl('', false)}
-            className="rounded-lg px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+            className="rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
           >
-            Reset Default
+            Standalone (On-Device)
           </button>
         </div>
 
         {serverStatusMsg && (
-          <div className={`mt-3 rounded-xl px-3.5 py-2 text-xs font-medium ${
+          <div className={`mt-3 rounded-xl px-3.5 py-2 text-xs font-medium break-words ${
             serverStatusMsg.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
               : serverStatusMsg.type === 'error'
@@ -390,6 +422,59 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
                 : 'bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200'
           }`}>
             {serverStatusMsg.text}
+          </div>
+        )}
+      </section>
+
+      {/* Optional Direct Mobile-Data Gemini Key (Runs Cloud AI Over 4G/5G Without Any PC) */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+              <Zap className="h-5 w-5 text-amber-500" />
+              Direct Phone-Data AI Key (Optional Gemini Key)
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              For full 11-language Cloud AI, audio transcription, and PDF/image OCR directly over mobile data without a PC server. Stored only on your phone.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-col sm:flex-row gap-2">
+          <input
+            type="password"
+            value={geminiKeyInput}
+            onChange={(e) => setGeminiKeyInput(e.target.value)}
+            placeholder="Paste Gemini API key (AIza...)"
+            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-mono text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          />
+          <button
+            type="button"
+            onClick={() => handleSaveGeminiKey(null)}
+            disabled={testingGeminiKey}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${testingGeminiKey ? 'animate-spin' : ''}`} />
+            {testingGeminiKey ? 'Verifying...' : 'Verify & Save Key'}
+          </button>
+          {geminiKeyInput && (
+            <button
+              type="button"
+              onClick={() => handleSaveGeminiKey('')}
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {geminiKeyStatusMsg && (
+          <div className={`mt-3 rounded-xl px-3.5 py-2 text-xs font-medium break-words ${
+            geminiKeyStatusMsg.type === 'success'
+              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
+              : geminiKeyStatusMsg.type === 'error'
+                ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200'
+                : 'bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200'
+          }`}>
+            {geminiKeyStatusMsg.text}
           </div>
         )}
       </section>

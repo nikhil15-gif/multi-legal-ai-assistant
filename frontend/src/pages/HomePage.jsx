@@ -19,14 +19,14 @@ export default function HomePage({ onNavigate, currentLang, onStartChatWithPromp
   ];
 
   return (
-    <div className="home-page max-w-6xl mx-auto py-6 sm:py-8 space-y-10">
+    <div className="home-page max-w-6xl mx-auto py-4 sm:py-8 space-y-6 sm:space-y-10">
       {/* Editorial Broadside Headline */}
-      <div className="border-b-2 border-stone-300/80 dark:border-stone-800 pb-3 flex flex-wrap items-end justify-between gap-4 font-mono text-xs">
+      <div className="border-b-2 border-stone-300/80 dark:border-stone-800 pb-3 flex flex-wrap items-end justify-between gap-3 font-mono text-xs">
         <div>
           <span className="font-bold text-amber-700 dark:text-amber-400 tracking-widest uppercase text-[10px]">
             THE CHRONICLE OF CITIZEN JURISPRUDENCE · EST. 2024
           </span>
-          <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-100 mt-0.5">
+          <h2 className="font-serif text-xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-100 mt-0.5">
             Sovereign Statutory Rights & Legal Awareness
           </h2>
         </div>
@@ -36,7 +36,7 @@ export default function HomePage({ onNavigate, currentLang, onStartChatWithPromp
         </div>
       </div>
 
-      <section className="hero-prism relative isolate min-h-[460px] overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-900/30 bg-slate-950 p-7 text-white shadow-2xl shadow-slate-900/40 sm:p-12">
+      <section className="hero-prism relative isolate min-h-[340px] sm:min-h-[440px] overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-900/30 bg-slate-950 p-5 text-white shadow-2xl shadow-slate-900/40 sm:p-12">
         <img src={ladyJusticeHero} alt="" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover object-center sm:object-right filter contrast-105" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950 via-slate-950/95 to-slate-950/20" />
         <div className="legal-orbit absolute -left-10 bottom-8 -z-10 h-32 w-32 rounded-full border border-amber-400/20" />
@@ -44,16 +44,16 @@ export default function HomePage({ onNavigate, currentLang, onStartChatWithPromp
           <span className="font-bold text-amber-300">112</span> · {t.footerEmergency}
         </div>
         <div className="home-reveal relative max-w-xl">
-          <div className="inline-flex items-center gap-2 rounded-md bg-amber-400/10 px-3 py-1 text-xs font-mono font-semibold uppercase tracking-wider text-amber-200 border border-amber-400/30 backdrop-blur-sm">
-            <ShieldCheck className="h-3.5 w-3.5 text-amber-400" /> {t.homeEyebrow}
+          <div className="inline-flex items-center gap-2 rounded-md bg-amber-400/10 px-2.5 py-1 text-[11px] sm:text-xs font-mono font-semibold uppercase tracking-wider text-amber-200 border border-amber-400/30 backdrop-blur-sm">
+            <ShieldCheck className="h-3.5 w-3.5 text-amber-400 shrink-0" /> {t.homeEyebrow}
           </div>
-          <h1 className="mt-5 font-serif text-3xl font-bold leading-[1.15] tracking-tight sm:text-5xl text-stone-100 drop-shadow-sm">
+          <h1 className="mt-4 sm:mt-5 font-serif text-2xl font-bold leading-[1.15] tracking-tight sm:text-5xl text-stone-100 drop-shadow-sm">
             {t.homeTitle}
           </h1>
-          <p className="mt-5 max-w-lg font-editorial italic text-base sm:text-lg leading-relaxed text-stone-200/90">
+          <p className="mt-3 sm:mt-5 max-w-lg font-editorial italic text-sm sm:text-lg leading-relaxed text-stone-200/90">
             "{t.homeSubtitle}"
           </p>
-          <div className="mt-8 flex flex-wrap gap-3.5">
+          <div className="mt-6 sm:mt-8 flex flex-wrap gap-2.5 sm:gap-3.5">
             <button onClick={() => onNavigate('chat')} className="hero-cta inline-flex items-center gap-2.5 rounded-lg bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500 px-6 py-3 text-xs uppercase tracking-wider font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:-translate-y-0.5 hover:from-amber-200 hover:to-amber-400 focus:outline-none">
               <MessageSquare className="h-4 w-4" />{t.startChatting}<ArrowRight className="h-3.5 w-3.5" />
             </button>

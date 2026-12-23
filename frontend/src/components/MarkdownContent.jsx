@@ -17,7 +17,7 @@ function renderInline(text, keyPrefix) {
     if (token.startsWith('**') || token.startsWith('__')) {
       nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>);
     } else if (token.startsWith('`')) {
-      nodes.push(<code key={key} className="rounded bg-slate-100 dark:bg-slate-800 px-1 py-0.5">{token.slice(1, -1)}</code>);
+      nodes.push(<code key={key} className="rounded bg-slate-100 dark:bg-slate-800 px-1 py-0.5 break-all">{token.slice(1, -1)}</code>);
     } else if (token.startsWith('*') || token.startsWith('_')) {
       nodes.push(<em key={key}>{token.slice(1, -1)}</em>);
     } else {
@@ -27,7 +27,7 @@ function renderInline(text, keyPrefix) {
           const url = new URL(link[2]);
           if (url.protocol === 'http:' || url.protocol === 'https:') {
             nodes.push(
-              <a key={key} href={url.href} target="_blank" rel="noreferrer" className="text-teal-700 dark:text-teal-400 underline underline-offset-2">
+              <a key={key} href={url.href} target="_blank" rel="noreferrer" className="text-teal-700 dark:text-teal-400 underline underline-offset-2 break-all">
                 {link[1]}
               </a>
             );
@@ -154,5 +154,5 @@ export default function MarkdownContent({ content }) {
     blocks.push(<p key={key}>{renderInline(paragraph.join(' '), key)}</p>);
   }
 
-  return <div className="space-y-3">{blocks}</div>;
+  return <div className="space-y-3 break-words [overflow-wrap:anywhere]">{blocks}</div>;
 }
