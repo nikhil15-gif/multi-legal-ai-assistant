@@ -8,6 +8,7 @@ from threading import Lock
 from typing import Optional, Tuple
 
 from app.utils.logger import logger
+
 from app.services.translation_service import SUPPORTED_LANGUAGES as CHAT_LANGUAGES, translation_service
 
 
@@ -216,7 +217,11 @@ class LocalSpeechService:
                     or translation_service.contains_unsupported_script(retry_text)
                     or not retry_is_native
                 ):
-                    language_name = {"en": "English", "hi": "Hindi", "kn": "Kannada"}[retry_language]
+                    language_name = {
+                        "en": "English", "hi": "Hindi", "kn": "Kannada", "ta": "Tamil",
+                        "te": "Telugu", "bn": "Bengali", "mr": "Marathi", "gu": "Gujarati",
+                        "ml": "Malayalam", "pa": "Punjabi", "or": "Odia",
+                    }.get(retry_language, retry_language)
                     raise ValueError(
                         f"Could not confidently transcribe this recording in {language_name}. "
                         "Please speak slowly and clearly near the microphone, then try again or type your question."

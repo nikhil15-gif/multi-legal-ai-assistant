@@ -98,6 +98,21 @@ export async function synthesizeSpeech(text, language = 'en') {
   return audioBlob;
 }
 
+export async function normalizeScript(text, language = 'auto') {
+  if (!text || !text.trim()) return { text: '', language: 'en', converted: false };
+  try {
+    const response = await fetch(`${API_BASE}/speech/normalize-script`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, language })
+    });
+    if (!response.ok) return { text, language, converted: false };
+    return await response.json();
+  } catch {
+    return { text, language, converted: false };
+  }
+}
+
 export async function fetchAiStatus() {
   const response = await fetch(`${API_BASE}/ai/status`);
   if (!response.ok) throw new Error('Failed to fetch AI provider status');

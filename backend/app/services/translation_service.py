@@ -1,11 +1,16 @@
 """
 Translation and Language Detection Service for LegalSaathi AI.
-Supports English, Hindi, and Kannada with statutory terminology preservation.
+Supports English, Hindi, Kannada, and 8 other Indian languages with statutory terminology preservation.
 """
 
+import os
 import re
 import unicodedata
 from typing import Tuple, List, Optional
+from dotenv import load_dotenv
+import requests
+
+load_dotenv()
 from app.utils.logger import logger
 
 # Check for deep_translator availability
@@ -71,7 +76,7 @@ FOLLOW_UP_TEMPLATES = {
         "আমি কি এই বিষয়ে নালসা (NALSA) থেকে বিনামূল্যে আইনি সহায়তা পেতে পারি?"
     ],
     "mr": [
-        "ही तक्रार नोंदवण्यासाठी कोणती विशिष्ट कागदपत्रे लागतील?",
+        "ही तक्रार दाखल करण्यासाठी कोणती विशिष्ट कागदपत्रे आवश्यक आहेत?",
         "या कायदेशीर प्रक्रियेसाठी किती वेळ लागू शकतो?",
         "मला या प्रकरणात नालसा (NALSA) कडून मोफत कायदेशीर मदत मिळू शकते का?"
     ],
@@ -101,39 +106,40 @@ class TranslationService:
     @staticmethod
     def _looks_like_romanized_kannada(text: str) -> bool:
         """Recognize common Kannada words when a speech engine returns Latin text."""
-        normalized = re.sub(r"[^a-z\s]", " ", text.lower())
+        normalized = re.sub(r"[^a-z\s]", " ", (text or "").lower())
         words = set(normalized.split())
         kannada_roots = {
-            "nanu", "nanage", "nanna", "nimma", "nimage", "enu", "yenu",
-            "yaava", "yava", "yav", "beku", "bekaa", "bekagide", "maadu",
-            "madid", "maadid", "nodi", "nod", "hege", "hakku", "kanunu",
-            "kanoonu", "duru", "dayavittu", "illa", "ide", "iddare", "yaavyaavu",
-            "sahaya", "yaake", "ellide", "elli", "maadi", "madabeku", "madbeku",
-            "maadbeku", "agide", "avaru", "nange", "kodabeku", "kodbeku", "sambala",
-            "vetana", "sigalilla", "sigilla",
-            # Common Latin spellings Whisper emits for conversational Kannada.
-            # These cover the user's reported "ishtu dinegara ..." style output.
-            "ishtu", "dina", "dinagala", "aaga", "aadaga", "aga", "aag",
+            "nanu", "nanage", "nanna", "nimma", "nimage", "enu", "yenu", "enumada",
+            "yaava", "yava", "yav", "yaaro", "yaro", "beku", "bekaa", "bekagide", "beko", "bek",
+            "maadu", "madid", "maadid", "nodi", "nod", "hege", "hakku", "kanunu", "kanoonu",
+            "duru", "dayavittu", "illa", "ide", "iddare", "yaavyaavu", "sahaya", "yaake",
+            "ellide", "elli", "maadi", "madabeku", "madbeku", "maadbeku", "madodu", "enmadbeku",
+            "agide", "avaru", "nange", "kodabeku", "kodbeku", "sambala", "vetana",
+            "sigalilla", "sigilla", "ishtu", "dina", "dinagala", "aaga", "aadaga", "aga", "aag", "aage", "aagi",
             "kaddaya", "kadday", "kadhi", "kaara", "sallu", "salla", "sallisu",
             "yavaga", "yavag", "barutte", "baruttade", "agutte", "aagutte",
             "bekalla", "madalla", "helid", "helbeku", "tumba", "illaandre",
-            "varadakshine", "varadakshina", "kirukula",
+            "varadakshine", "varadakshina", "kirukula", "mele", "swatta", "swatha",
+            "aasti", "asti", "bhoomi", "jaga", "jagha", "hothori", "nuggidare",
+            "manidhari", "manthidare", "badige", "mane", "hola", "gadde", "akrama",
+            "dourjanya", "anyaya", "nyaya"
         }
         matches = sum(
             1
             for word in words
             if any(word == root or (len(root) >= 4 and word.startswith(root)) for root in kannada_roots)
         )
-        # Two recognised roots avoids treating ordinary English as Kannada.
-        return matches >= 2 or (
-            any(word.startswith("bekaa") for word in words)
-            and any(word.startswith("yav") for word in words)
-        )
+        # Match if at least 2 Kannada roots or high-confidence key root combination
+        if matches >= 2:
+            return True
+        if "nanna" in words and any(w in words for w in {"mele", "swatta", "property", "aasti", "jaga", "beko", "beku", "yaaro", "yaro"}):
+            return True
+        return False
 
     @staticmethod
     def _looks_like_romanized_hindi(text: str) -> bool:
         """Recognize common Hindi transliteration returned by speech-to-text."""
-        normalized = re.sub(r"[^a-z\s]", " ", text.lower())
+        normalized = re.sub(r"[^a-z\s]", " ", (text or "").lower())
         words = set(normalized.split())
         hindi_roots = {
             "kya", "kyaa", "kyun", "kyon", "kyu", "kaise", "kaisa", "kaisi",
@@ -146,13 +152,14 @@ class TranslationService:
             "karu", "karun", "karein", "karen", "karo", "karna", "kijiye", "kiya",
             "agar", "toh", "zameen", "jameen", "ghar", "kiraya", "mazdoori", "tankhwa",
             "naukri", "kaam", "vetan", "thana", "police", "shikayat", "darj", "milega",
+            "kabza", "zamin", "makan", "khali", "dukan", "dhokhadhadi"
         }
         distinctive_roots = {
             "kya", "kyaa", "kyun", "kyon", "kyu", "kaise", "kaisa", "kaisi", "kab",
             "kahan", "kahaan", "kaha", "kaun", "kis", "kise", "kisko", "mujhe",
             "mujhko", "mujhse", "mera", "meri", "mere", "aap", "aapko", "nahi",
             "nahin", "nhi", "nahee", "chahiye", "chaiye", "chahie", "agar", "hain",
-            "hoon", "kijiye",
+            "hoon", "kijiye", "kabza", "zameen"
         }
         matches = {
             word
@@ -166,7 +173,7 @@ class TranslationService:
         Detects whether text is in Tamil ('ta'), Telugu ('te'), Bengali ('bn'),
         Kannada ('kn'), Marathi ('mr'), Hindi ('hi'), Gujarati ('gu'),
         Malayalam ('ml'), Punjabi ('pa'), Odia ('or'), or English ('en').
-        Uses exact Unicode block scanning.
+        Uses exact Unicode block scanning with romanized transliteration detection.
         """
         if not text:
             return "en"
@@ -275,10 +282,9 @@ class TranslationService:
         """
         Returns (target_language, detected_language).
         - If user explicitly requested 'auto' or provided no pref, matches the detected language.
-        - If query text is written in an Indic script (Devanagari, Kannada, Tamil, Telugu, Bengali)
-          or matches Romanized Hindi/Kannada, automatically outputs in the detected language even if
-          the interface default was 'en'.
-        - If user explicitly picked a specific non-English language (e.g. 'hi', 'kn', 'ta'), honors it.
+        - If query text is written in an Indic script or matches Romanized Hindi/Kannada,
+          automatically outputs in the detected language even if interface default was 'en'.
+        - If user explicitly picked a specific language (e.g. 'hi', 'kn', 'ta'), honors it.
         """
         detected = self.detect_language(text)
         if not user_language_pref or user_language_pref.lower() in ("auto", "none"):
@@ -292,25 +298,101 @@ class TranslationService:
             target = detected
         return target, detected
 
+    def _translate_with_gemini(self, text: str, target_lang: str, source_lang: str = "auto") -> Optional[str]:
+        """Translate text with Google Gemini Flash for superior multilingual and Romanized comprehension."""
+        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            return None
+
+        lang_names = {
+            "en": "English", "hi": "Hindi", "kn": "Kannada", "ta": "Tamil",
+            "te": "Telugu", "bn": "Bengali", "mr": "Marathi", "gu": "Gujarati",
+            "ml": "Malayalam", "pa": "Punjabi", "or": "Odia"
+        }
+        target_name = lang_names.get(target_lang, target_lang)
+
+        prompt = (
+            f"You are a professional legal translation engine for Indian citizens. "
+            f"Translate the following legal query/statement into clear, natural {target_name}. "
+            "If the input is written in Romanized transliteration (e.g. Romanized Kannada, Hindi, Tamil, Telugu), "
+            "faithfully decipher the meaning and translate it accurately. "
+            "Preserve exact section numbers, statutory acts, legal provisions, names, and phone numbers. "
+            "Output ONLY the final translated text, with no introductory remarks, quotes, or markdown wrappers.\n\n"
+            f"Input text: {text}"
+        )
+        unhealthy = getattr(self, "_unhealthy_gemini_models", set())
+        self._unhealthy_gemini_models = unhealthy
+        models_to_try = []
+        for candidate in (
+            os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite-preview").strip(),
+            "gemini-3-flash-preview",
+            "gemini-3.5-flash-lite",
+            "gemini-3.6-flash",
+            os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
+        ):
+            if candidate and candidate not in models_to_try and candidate not in unhealthy:
+                models_to_try.append(candidate)
+        if not models_to_try:
+            models_to_try = ["gemini-3.1-flash-lite-preview", "gemini-3-flash-preview", "gemini-3.5-flash-lite"]
+
+        for mod in models_to_try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent?key={api_key}"
+            try:
+                resp = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=8)
+                if resp.ok:
+                    data = resp.json()
+                    candidates = data.get("candidates", [])
+                    if candidates:
+                        parts = candidates[0].get("content", {}).get("parts", [])
+                        out = " ".join(p.get("text", "").strip() for p in parts if p.get("text")).strip()
+                        if out:
+                            return out
+                else:
+                    if resp.status_code in {400, 404}:
+                        unhealthy.add(mod)
+                    logger.warning("Gemini translation model %s returned status %s: %s", mod, resp.status_code, resp.text[:120])
+            except Exception as exc:
+                unhealthy.add(mod)
+                logger.warning("Gemini translation exception on %s: %s", mod, exc)
+        return None
+
     def translate_text(self, text: str, target_lang: str, source_lang: str = "auto") -> str:
         """
-        Translates text to target language ('en', 'hi', 'kn', 'ta', 'te', 'bn', 'mr').
+        Translates text to target language ('en', 'hi', 'kn', 'ta', 'te', 'bn', 'mr', 'gu', 'ml', 'pa', 'or').
         Preserves legal section numbers, act names, and URLs.
         """
-        if not text or target_lang == source_lang or target_lang == "en":
+        if not text or target_lang == source_lang:
             return text
 
-        if not DEEP_TRANSLATOR_AVAILABLE:
-            return text
+        # 1. High-fidelity Gemini translation (best for Romanized text & legal phrasing)
+        gemini_result = self._translate_with_gemini(text, target_lang, source_lang)
+        if gemini_result:
+            return gemini_result
 
-        try:
-            lang_code = target_lang if target_lang in SUPPORTED_LANGUAGES else "en"
-            translator = GoogleTranslator(source=source_lang, target=lang_code)
-            translated = translator.translate(text)
-            return translated if translated else text
-        except Exception as e:
-            logger.warning(f"Translation service error: {e}. Falling back to original text.")
+        # 2. Deep-translator fallback
+        if DEEP_TRANSLATOR_AVAILABLE:
+            try:
+                lang_code = target_lang if target_lang in SUPPORTED_LANGUAGES else "en"
+                translator = GoogleTranslator(source=source_lang, target=lang_code)
+                translated = translator.translate(text)
+                if translated:
+                    return translated
+            except Exception as e:
+                logger.warning(f"Translation service fallback error: {e}. Falling back to original text.")
+
+        return text
+
+    def translate_to_english(self, text: str) -> str:
+        """Translates any Indic script or Romanized Indic query into clear English for statutory RAG search."""
+        if not text or not text.strip():
+            return ""
+        detected = self.detect_language(text)
+        if detected == "en":
+            # Even if detected as 'en', check if it contains Romanized Indic terms
+            if self._looks_like_romanized_kannada(text) or self._looks_like_romanized_hindi(text):
+                return self.translate_text(text, target_lang="en", source_lang="auto")
             return text
+        return self.translate_text(text, target_lang="en", source_lang=detected)
 
     def get_follow_up_questions(self, target_lang: str) -> List[str]:
         """Returns standard follow-up suggestions in the target language."""

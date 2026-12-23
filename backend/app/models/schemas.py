@@ -82,6 +82,7 @@ class ChatResponse(BaseModel):
     latency_seconds: Optional[float] = None
     cached: Optional[bool] = False
     cache_hit_type: Optional[str] = None
+    native_script_query: Optional[str] = None
 
 
 class AmendmentRecord(BaseModel):

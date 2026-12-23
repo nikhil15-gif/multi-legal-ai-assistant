@@ -39,8 +39,8 @@ async def process_chat(request: ChatRequest):
     if not sanitized_query:
         raise HTTPException(status_code=400, detail="Query cannot be empty.")
 
-    # 1. Resolve language (honors detected query language when auto-detect is enabled or when user inputs in Indic script)
-    user_lang_pref = None if (request.auto_detect or (request.language or "").lower() in ("auto", "none")) else request.language
+    # 1. Resolve language (honors user preference when selected, auto-detects if 'auto' or when input is in Indic script)
+    user_lang_pref = request.language if request.language and request.language.lower() not in ("auto", "none") else None
     target_lang, detected_lang = translation_service.resolve_language(
         user_lang_pref,
         sanitized_query
@@ -95,9 +95,9 @@ async def process_chat(request: ChatRequest):
         incident_date=request.incident_date
     )
 
-    # Cross-lingual retrieval fallback for regional languages (ta, te, bn, mr, etc.)
-    if not scored_records and target_lang not in ("en", "auto"):
-        translated_query = translation_service.translate_text(sanitized_query, target_lang="en", source_lang=target_lang)
+    # Cross-lingual retrieval fallback: if direct query returned no records, translate to English for statutory RAG
+    if not scored_records:
+        translated_query = translation_service.translate_to_english(sanitized_query)
         if translated_query and translated_query.strip().lower() != sanitized_query.strip().lower():
             scored_records = legal_retrieval_service.retrieve(
                 query=translated_query,
@@ -126,8 +126,8 @@ async def process_chat(request: ChatRequest):
     # 6. Follow up questions
     follow_ups = translation_service.get_follow_up_questions(target_lang)
 
-    # 7. Save to Cache Memory for instant repeat/similar query recall
-    if generation.get("answer"):
+    # 7. Save to Cache Memory only when answer is grounded with retrieved citations
+    if generation.get("answer") and citations:
         cache_service.set(
             query=sanitized_query,
             language=target_lang,
@@ -144,6 +144,19 @@ async def process_chat(request: ChatRequest):
                 "temporal_warning": generation.get("temporal_warning"),
             }
         )
+
+    # 8. Transliterate Romanized speech into native script if spoken in an Indian language
+    native_script_query = None
+    if detected_lang in ("hi", "kn", "ta", "te", "bn", "mr", "gu", "ml", "pa", "or"):
+        if not translation_service.has_native_script(sanitized_query, detected_lang):
+            try:
+                converted = translation_service.translate_text(
+                    sanitized_query, target_lang=detected_lang, source_lang="auto"
+                )
+                if converted and translation_service.has_native_script(converted, detected_lang):
+                    native_script_query = converted
+            except Exception as e:
+                logger.debug("Script normalization notice: %s", e)
 
     return ChatResponse(
         answer=generation["answer"],
@@ -163,5 +176,6 @@ async def process_chat(request: ChatRequest):
         retrieval_mode_used=request.retrieval_mode or "hybrid",
         latency_seconds=generation.get("latency_seconds"),
         cached=False,
-        cache_hit_type=None
+        cache_hit_type=None,
+        native_script_query=native_script_query
     )

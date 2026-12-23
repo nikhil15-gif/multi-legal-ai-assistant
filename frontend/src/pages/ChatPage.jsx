@@ -35,7 +35,7 @@ const welcomeMessage = (t) => ({
   timestamp: t.justNow
 });
 
-export default function ChatPage({ currentLang, initialPrompt, onClearInitialPrompt }) {
+export default function ChatPage({ currentLang, setCurrentLang, initialPrompt, onClearInitialPrompt }) {
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
   const [messages, setMessages] = useState(() => [welcomeMessage(TRANSLATIONS[localStorage.getItem('legalsaathi_lang')] || TRANSLATIONS.en)]);
   const [input, setInput] = useState('');
@@ -120,7 +120,20 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
         retrievalModeUsed: result.retrieval_mode_used,
         timestamp: t.justNow
       };
-      setMessages((previous) => [...previous, reply]);
+      setMessages((previous) => {
+        const updated = [...previous];
+        if (result.native_script_query && result.native_script_query.trim() !== query.trim()) {
+          const userIdx = updated.findIndex((m) => m === userMessage);
+          if (userIdx !== -1) {
+            updated[userIdx] = {
+              ...updated[userIdx],
+              content: result.native_script_query,
+              originalRomanized: query
+            };
+          }
+        }
+        return [...updated, reply];
+      });
       if (result.emergency_contact?.is_emergency) setEmergency(result.emergency_contact);
     } catch (requestError) {
       setError(requestError?.message || t.chatError);
@@ -163,6 +176,10 @@ export default function ChatPage({ currentLang, initialPrompt, onClearInitialPro
               <option value="te" className="bg-slate-900 text-white">తెలుగు</option>
               <option value="bn" className="bg-slate-900 text-white">বাংলা</option>
               <option value="mr" className="bg-slate-900 text-white">मराठी</option>
+              <option value="gu" className="bg-slate-900 text-white">ગુજરાતી</option>
+              <option value="ml" className="bg-slate-900 text-white">മലയാളം</option>
+              <option value="pa" className="bg-slate-900 text-white">ਪੰਜਾਬੀ</option>
+              <option value="or" className="bg-slate-900 text-white">ଓଡ଼ିଆ</option>
             </select>
             <ChevronDown className="h-3.5 w-3.5 text-stone-400 absolute right-2 pointer-events-none" />
           </div>

@@ -12,6 +12,7 @@ import sqlite3
 import unicodedata
 from difflib import SequenceMatcher
 from typing import Dict, Any, Optional, List, Tuple
+from app.services.translation_service import translation_service
 from app.utils.logger import logger
 
 DB_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data"))
@@ -28,7 +29,7 @@ def normalize_query_text(text: str) -> str:
         return ""
     text = unicodedata.normalize("NFKC", text.strip())
     # Remove excessive punctuation while keeping alphanumeric and Indic characters
-    text = re.sub(r"[^\w\s\u0900-\u097F\u0C80-\u0CFF\u0B80-\u0BFF\u0C00-\u0C7F\u0980-\u09FF]", " ", text)
+    text = re.sub(r"[^\w\s\u0900-\u0D7F]", " ", text)
     # Collapse multiple whitespaces and convert Latin characters to lower
     tokens = text.lower().split()
     return " ".join(tokens)
@@ -184,50 +185,66 @@ class CacheMemoryService:
         if not norm_query:
             return None
 
+        target_lang = (language or "en").strip().lower()
+        target_jur = (jurisdiction or "National").strip().lower()
+        target_date = incident_date.strip() if incident_date else "none"
+
         exact_key = self._generate_cache_key(norm_query, language, jurisdiction, incident_date)
+
+        def _is_valid_cached_entry(entry_res: Dict[str, Any]) -> bool:
+            if not entry_res.get("sources"):
+                return False
+            ans = entry_res.get("answer", "")
+            if len(ans.strip()) < 160:
+                return False
+            if target_lang == "en":
+                return True
+            return translation_service.answer_matches_language(ans, target_lang)
 
         # 1. Check In-Memory Exact Match
         if exact_key in self.memory_cache:
             entry = self.memory_cache[exact_key]
-            self.exact_hits += 1
-            saved_ms = 1800.0  # Estimated average inference latency saved in ms
-            self.total_saved_ms += saved_ms
-            self._record_hit(entry["id"], exact_key, is_exact=True, saved_ms=saved_ms)
-            logger.info("CacheMemory EXACT HIT [RAM]: '%s'", query[:40])
             res = dict(entry["response"])
-            res["cached"] = True
-            res["hit_type"] = "exact"
-            res["matched_query"] = entry["query"]
-            res["similarity"] = 1.0
-            res["latency_seconds"] = 0.001
-            return res
+            if not _is_valid_cached_entry(res):
+                logger.warning("CacheMemory RAM hit rejected: stale, ungrounded, or mismatched '%s' entry.", target_lang)
+            else:
+                self.exact_hits += 1
+                saved_ms = 1800.0  # Estimated average inference latency saved in ms
+                self.total_saved_ms += saved_ms
+                self._record_hit(entry["id"], exact_key, is_exact=True, saved_ms=saved_ms)
+                logger.info("CacheMemory EXACT HIT [RAM]: '%s'", query[:40])
+                res["cached"] = True
+                res["hit_type"] = "exact"
+                res["matched_query"] = entry["query"]
+                res["similarity"] = 1.0
+                res["latency_seconds"] = 0.001
+                return res
 
         # 2. Check Database Exact Match (if not in RAM)
         db_hit = self._get_from_db_exact(exact_key)
         if db_hit:
-            self.exact_hits += 1
-            saved_ms = 1800.0
-            self.total_saved_ms += saved_ms
-            self._record_hit(db_hit["id"], exact_key, is_exact=True, saved_ms=saved_ms)
-            # Add to RAM
-            self._add_to_ram(exact_key, db_hit)
-            logger.info("CacheMemory EXACT HIT [DB]: '%s'", query[:40])
             res = dict(db_hit["response"])
-            res["cached"] = True
-            res["hit_type"] = "exact"
-            res["matched_query"] = db_hit["query"]
-            res["similarity"] = 1.0
-            res["latency_seconds"] = 0.002
-            return res
+            if not _is_valid_cached_entry(res):
+                logger.warning("CacheMemory DB hit rejected: stale, ungrounded, or mismatched '%s' entry.", target_lang)
+            else:
+                self.exact_hits += 1
+                saved_ms = 1800.0
+                self.total_saved_ms += saved_ms
+                self._record_hit(db_hit["id"], exact_key, is_exact=True, saved_ms=saved_ms)
+                # Add to RAM
+                self._add_to_ram(exact_key, db_hit)
+                logger.info("CacheMemory EXACT HIT [DB]: '%s'", query[:40])
+                res["cached"] = True
+                res["hit_type"] = "exact"
+                res["matched_query"] = db_hit["query"]
+                res["similarity"] = 1.0
+                res["latency_seconds"] = 0.002
+                return res
 
         # 3. Check Semantic / Similarity Match
         # Search among cached questions with matching language and jurisdiction
         best_match = None
         best_similarity = 0.0
-
-        target_lang = (language or "en").strip().lower()
-        target_jur = (jurisdiction or "National").strip().lower()
-        target_date = incident_date.strip() if incident_date else "none"
 
         # Search RAM candidates first
         for key, entry in self.memory_cache.items():
@@ -243,21 +260,24 @@ class CacheMemoryService:
 
         # If highest similarity meets threshold, treat as Semantic Hit
         if best_match and best_similarity >= SEMANTIC_SIMILARITY_THRESHOLD:
-            self.semantic_hits += 1
-            saved_ms = 1800.0
-            self.total_saved_ms += saved_ms
-            self._record_hit(best_match["id"], best_match.get("cache_key", exact_key), is_exact=False, saved_ms=saved_ms)
-            logger.info(
-                "CacheMemory SEMANTIC HIT (sim=%.2f): '%s' -> '%s'",
-                best_similarity, query[:35], best_match['query'][:35]
-            )
             res = dict(best_match["response"])
-            res["cached"] = True
-            res["hit_type"] = "semantic"
-            res["matched_query"] = best_match["query"]
-            res["similarity"] = round(best_similarity, 3)
-            res["latency_seconds"] = 0.003
-            return res
+            if not _is_valid_cached_entry(res):
+                logger.warning("CacheMemory semantic hit rejected: stale, ungrounded, or mismatched '%s' entry.", target_lang)
+            else:
+                self.semantic_hits += 1
+                saved_ms = 1800.0
+                self.total_saved_ms += saved_ms
+                self._record_hit(best_match["id"], best_match.get("cache_key", exact_key), is_exact=False, saved_ms=saved_ms)
+                logger.info(
+                    "CacheMemory SEMANTIC HIT (sim=%.2f): '%s' -> '%s'",
+                    best_similarity, query[:35], best_match['query'][:35]
+                )
+                res["cached"] = True
+                res["hit_type"] = "semantic"
+                res["matched_query"] = best_match["query"]
+                res["similarity"] = round(best_similarity, 3)
+                res["latency_seconds"] = 0.003
+                return res
 
         # Cache Miss
         self.misses += 1

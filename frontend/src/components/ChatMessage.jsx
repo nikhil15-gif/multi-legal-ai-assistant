@@ -123,14 +123,27 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
       .trim();
     if (!plainText) return;
 
+    const SUPPORTED_VOICE_LANGS = ['en', 'hi', 'kn', 'ta', 'te', 'bn', 'mr', 'gu', 'ml', 'pa', 'or'];
+    const LANG_LOCALES = {
+      en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN', ta: 'ta-IN', te: 'te-IN',
+      bn: 'bn-IN', mr: 'mr-IN', gu: 'gu-IN', ml: 'ml-IN', pa: 'pa-IN', or: 'or-IN'
+    };
     const requestedLanguage = (message.language || '').toLowerCase().split('-')[0];
-    const languageCode = ['en', 'hi', 'kn'].includes(requestedLanguage)
+    const detectScriptLang = (text) => {
+      if (/[\u0C80-\u0CFF]/.test(text)) return 'kn';
+      if (/[\u0B80-\u0BFF]/.test(text)) return 'ta';
+      if (/[\u0C00-\u0C7F]/.test(text)) return 'te';
+      if (/[\u0980-\u09FF]/.test(text)) return 'bn';
+      if (/[\u0A80-\u0AFF]/.test(text)) return 'gu';
+      if (/[\u0D00-\u0D7F]/.test(text)) return 'ml';
+      if (/[\u0A00-\u0A7F]/.test(text)) return 'pa';
+      if (/[\u0B00-\u0B7F]/.test(text)) return 'or';
+      if (/[\u0900-\u097F]/.test(text)) return 'hi';
+      return 'en';
+    };
+    const languageCode = SUPPORTED_VOICE_LANGS.includes(requestedLanguage)
       ? requestedLanguage
-      : /[\u0C80-\u0CFF]/.test(originalText)
-        ? 'kn'
-        : /[\u0900-\u097F]/.test(originalText)
-          ? 'hi'
-          : 'en';
+      : detectScriptLang(originalText);
     const requestId = ++speechRequestRef.current;
     const availableVoices = speechVoices.length ? speechVoices : speech?.getVoices?.() || [];
     const matchingVoice = availableVoices.find(
@@ -143,7 +156,7 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
     }
 
     const utterance = new SpeechSynthesisUtterance(plainText);
-    utterance.lang = { hi: 'hi-IN', kn: 'kn-IN', en: 'en-IN' }[languageCode];
+    utterance.lang = LANG_LOCALES[languageCode] || 'en-IN';
     if (matchingVoice) utterance.voice = matchingVoice;
     utterance.onstart = () => {
       if (speechRequestRef.current === requestId) setIsSpeaking(true);
@@ -166,6 +179,11 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
       <div className="flex justify-end mb-4 animate-fade-in">
         <div className="max-w-2xl bg-slate-900 text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-md">
           <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
+          {message.originalRomanized && (
+            <p className="text-xs text-amber-200/80 italic mt-1 font-editorial border-t border-slate-800 pt-1">
+              Spoken (Phonetic): &ldquo;{message.originalRomanized}&rdquo;
+            </p>
+          )}
           <div className="flex items-center justify-between mt-2 pt-1 border-t border-slate-800 text-[10px] text-slate-400">
             <div className="flex gap-2">
               {message.jurisdictionState && message.jurisdictionState !== 'National' && (

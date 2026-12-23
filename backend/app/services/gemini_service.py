@@ -15,12 +15,14 @@ class GeminiService:
     def __init__(self):
         self.api_key = os.getenv("GEMINI_API_KEY", "").strip()
         # Fast, responsive models
-        self.model = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview").strip()
+        self.model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
         self.fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite-preview").strip()
         self.timeout_seconds = int(os.getenv("GEMINI_TIMEOUT_SECONDS", "12"))
         self._health_cache = None
         self._health_cache_time = 0
         self._health_cache_ttl = 30  # Cache health check for 30s to prevent rate limiting
+        self._unhealthy_models = set()
+        self._cooldown_until: Dict[str, float] = {}
 
     def is_configured(self) -> bool:
         """Returns True if a valid Gemini API key is configured."""
@@ -132,21 +134,36 @@ class GeminiService:
                 "parts": [{"text": system_prompt}]
             }
 
-        models_to_try = [self.model, self.fallback_model]
+        now = time.time()
+        models_to_try = []
+        for m in (self.fallback_model, "gemini-flash-latest", "gemini-3-flash-preview", "gemini-3.7-flash", "gemini-3.5-flash-lite", self.model):
+            if m and m not in models_to_try and m not in self._unhealthy_models and self._cooldown_until.get(m, 0) <= now:
+                models_to_try.append(m)
+        if not models_to_try:
+            models_to_try = ["gemini-3.1-flash-lite-preview", "gemini-flash-latest", "gemini-3-flash-preview"]
         last_error = None
+        req_timeout = max(self.timeout_seconds, 18)
 
         for model_name in models_to_try:
             t0 = time.time()
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
             try:
+                req_payload = payload
+                if model_name not in ("gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"):
+                    req_payload = {
+                        "contents": payload["contents"],
+                        "generationConfig": {"temperature": 0.15, "maxOutputTokens": 1200},
+                    }
+                    if "systemInstruction" in payload:
+                        req_payload["systemInstruction"] = payload["systemInstruction"]
                 resp = requests.post(
                     url,
                     headers={
                         "x-goog-api-key": self.api_key,
                         "Content-Type": "application/json"
                     },
-                    json=payload,
-                    timeout=self.timeout_seconds
+                    json=req_payload,
+                    timeout=req_timeout
                 )
                 dur = round(time.time() - t0, 3)
 
@@ -166,9 +183,16 @@ class GeminiService:
                                 "error": None
                             }
 
+                if resp.status_code == 429:
+                    self._cooldown_until[model_name] = time.time() + (1800.0 if "per day" in resp.text.lower() else 15.0)
+                elif resp.status_code == 503:
+                    self._cooldown_until[model_name] = time.time() + 15.0
+                elif resp.status_code in {400, 404}:
+                    self._unhealthy_models.add(model_name)
                 last_error = f"Gemini ({model_name}) HTTP {resp.status_code}: {resp.text[:120]}"
                 logger.warning("Gemini model %s returned status %s. Trying alternate model...", model_name, resp.status_code)
             except Exception as exc:
+                self._cooldown_until[model_name] = time.time() + 15.0
                 last_error = f"Gemini connection error: {str(exc)[:120]}"
                 logger.warning("Gemini exception on %s: %s", model_name, exc)
 

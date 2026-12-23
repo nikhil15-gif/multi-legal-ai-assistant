@@ -37,5 +37,5 @@ def test_unsupported_transcript_without_supported_audio_guess_is_rejected(monkey
 
     monkeypatch.setattr(speech_service, "_get_model", lambda: FakeModel())
 
-    with pytest.raises(ValueError, match="English, Hindi, or Kannada"):
+    with pytest.raises(ValueError, match="Voice input could not be confidently transcribed"):
         speech_service.transcribe(b"fake audio", "auto", "audio/webm")

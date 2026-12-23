@@ -17,7 +17,7 @@ from app.services.claude_service import claude_service
 from app.services.openai_service import openai_service
 from app.services.gemini_service import gemini_service
 from app.services.gemini_speech_service import gemini_speech_service
-from app.services.translation_service import translation_service
+from app.services.translation_service import translation_service, SUPPORTED_LANGUAGES
 from app.utils.logger import logger
 
 LEGAL_SYSTEM_PROMPT = """You are LegalSaathi AI, a professional multilingual Indian Legal Rights Awareness AI Assistant.
@@ -135,8 +135,83 @@ class AIService:
         """
         chosen_provider = (provider or self.default_provider).lower()
 
+        lang_instructions = {
+            "en": "MANDATORY RESPONSE LANGUAGE: English. Write every heading, explanation, and next step in clear English.",
+            "hi": "अनिवार्य उत्तर भाषा: हिंदी (देवनागरी लिपि)। हर शीर्षक, व्याख्या और अगला कदम सरल हिंदी में ही लिखें। आधिकारिक कानून नाम, धारा संख्या और URL अंग्रेज़ी में रखे जा सकते हैं।",
+            "kn": "ಕಡ್ಡಾಯ ಉತ್ತರ ಭಾಷೆ: ಕನ್ನಡ (Kannada script). ಪ್ರತಿಯೊಂದು ಶೀರ್ಷಿಕೆ, ವಿವರಣೆ ಮತ್ತು ಮುಂದಿನ ಹಂತವನ್ನು ಸರಳ ಕನ್ನಡದಲ್ಲೇ ಬರೆಯಿರಿ. ಅಧಿಕೃತ ಕಾನೂನು ಹೆಸರು, ಸೆಕ್ಷನ್ ಸಂಖ್ಯೆ ಮತ್ತು URL ಮಾತ್ರ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಇರಬಹುದು.",
+            "ta": "MANDATORY RESPONSE LANGUAGE: Tamil (தமிழ் script). Write every heading, explanation, and next step in clear Tamil. Official Act names, Section numbers, and URLs can be kept in English.",
+            "te": "MANDATORY RESPONSE LANGUAGE: Telugu (తెలుగు script). Write every heading, explanation, and next step in clear Telugu. Official Act names, Section numbers, and URLs can be kept in English.",
+            "bn": "MANDATORY RESPONSE LANGUAGE: Bengali (বাংলা script). Write every heading, explanation, and next step in clear Bengali. Official Act names, Section numbers, and URLs can be kept in English.",
+            "mr": "MANDATORY RESPONSE LANGUAGE: Marathi (मराठी/देवनागरी script). Write every heading, explanation, and next step in clear Marathi. Official Act names, Section numbers, and URLs can be kept in English.",
+            "gu": "MANDATORY RESPONSE LANGUAGE: Gujarati (ગુજરાતી script). Write every heading, explanation, and next step in clear Gujarati. Official Act names, Section numbers, and URLs can be kept in English.",
+            "ml": "MANDATORY RESPONSE LANGUAGE: Malayalam (മലയാളം script). Write every heading, explanation, and next step in clear Malayalam. Official Act names, Section numbers, and URLs can be kept in English.",
+            "pa": "MANDATORY RESPONSE LANGUAGE: Punjabi (ਪੰਜਾਬੀ/ਗੁਰਮੁਖੀ script). Write every heading, explanation, and next step in clear Punjabi. Official Act names, Section numbers, and URLs can be kept in English.",
+            "or": "MANDATORY RESPONSE LANGUAGE: Odia (ଓଡ଼ିଆ script). Write every heading, explanation, and next step in clear Odia. Official Act names, Section numbers, and URLs can be kept in English."
+        }.get(target_lang, "Respond in simple English.")
+
+        target_lang_meta = SUPPORTED_LANGUAGES.get(target_lang, {})
+        target_lang_name = target_lang_meta.get("name", target_lang)
+        target_lang_native = target_lang_meta.get("native_name", target_lang)
+        dynamic_system_prompt = (
+            f"{LEGAL_SYSTEM_PROMPT}\n\n"
+            f"CRITICAL LANGUAGE MANDATE:\n"
+            f"{lang_instructions}\n"
+            f"You MUST write your entire response strictly in {target_lang_name} ({target_lang_native}). "
+            f"Every single heading, bullet point, explanation, and next step MUST be in the requested native script. "
+            f"Only official Act names, Section numbers, and URLs can be kept in English."
+        )
+
         # 1. Check if knowledge base covers the query
         if not retrieved_sources:
+            # If Ollama or Gemini is active, provide comprehensive citizen legal guidance under Indian law!
+            uncovered_prompt = f"""User Legal Question:
+"{query}"
+
+Jurisdiction: {jurisdiction_state or 'National'}
+Incident Date: {incident_date or 'Not specified'}
+
+Instructions:
+1. Explain the citizen's legal rights and remedies under relevant Indian statutory laws (such as Bharatiya Nyaya Sanhita 2023, Bharatiya Nagarik Suraksha Sanhita 2023, Specific Relief Act 1963, Consumer Protection Act 2019, State Land Revenue Acts, or Civil/Criminal Procedures).
+2. Outline clear, actionable next steps: where to lodge a complaint, which authority to contact (Police, Tahsildar, Consumer Court, NALSA helpline 15100).
+3. {lang_instructions}
+4. Write clearly, practically, and empathetically for an ordinary Indian citizen.
+"""
+            llm_result = None
+            llm_provider = "ollama"
+            if chosen_provider == "ollama":
+                llm_result = ollama_service.generate(uncovered_prompt, dynamic_system_prompt)
+                llm_provider = "ollama"
+            elif chosen_provider == "gemini":
+                llm_result = gemini_service.generate(uncovered_prompt, dynamic_system_prompt)
+                llm_provider = "gemini"
+            else:
+                if gemini_service.is_configured():
+                    llm_result = gemini_service.generate(uncovered_prompt, dynamic_system_prompt)
+                    llm_provider = "gemini"
+                if not llm_result or not llm_result.get("success"):
+                    llm_result = ollama_service.generate(uncovered_prompt, dynamic_system_prompt)
+                    llm_provider = "ollama"
+
+            if llm_result and llm_result.get("success"):
+                llm_answer = llm_result["response"]
+                script_ok = target_lang == "en" or translation_service.answer_matches_language(llm_answer, target_lang)
+                if not script_ok:
+                    translated_answer = translation_service.translate_text(llm_answer, target_lang=target_lang)
+                    if translation_service.answer_matches_language(translated_answer, target_lang):
+                        llm_answer = translated_answer
+                        script_ok = True
+                if script_ok:
+                    return {
+                        "answer": llm_answer,
+                        "provider": llm_provider,
+                        "model": llm_result.get("model", "legal-counsel"),
+                        "latency_seconds": llm_result.get("latency_seconds"),
+                        "knowledge_covered": True,
+                        "claim_citations": [],
+                        "temporal_warning": None,
+                        "fallback_used": False
+                    }
+
             no_coverage_answer = self._synthesize_no_coverage_response(query, target_lang)
             return {
                 "answer": no_coverage_answer,
@@ -174,20 +249,6 @@ class AIService:
             )
         context_str = "\n".join(context_blocks)
 
-        lang_instructions = {
-            "en": "MANDATORY RESPONSE LANGUAGE: English. Write every heading, explanation, and next step in clear English.",
-            "hi": "अनिवार्य उत्तर भाषा: हिंदी (देवनागरी लिपि)। हर शीर्षक, व्याख्या और अगला कदम सरल हिंदी में ही लिखें। आधिकारिक कानून नाम, धारा संख्या और URL अंग्रेज़ी में रखे जा सकते हैं।",
-            "kn": "ಕಡ್ಡಾಯ ಉತ್ತರ ಭಾಷೆ: ಕನ್ನಡ (Kannada script). ಪ್ರತಿಯೊಂದು ಶೀರ್ಷಿಕೆ, ವಿವರಣೆ ಮತ್ತು ಮುಂದಿನ ಹಂತವನ್ನು ಸರಳ ಕನ್ನಡದಲ್ಲೇ ಬರೆಯಿರಿ. ಅಧಿಕೃತ ಕಾನೂನು ಹೆಸರು, ಸೆಕ್ಷನ್ ಸಂಖ್ಯೆ ಮತ್ತು URL ಮಾತ್ರ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಇರಬಹುದು.",
-            "ta": "MANDATORY RESPONSE LANGUAGE: Tamil (தமிழ் script). Write every heading, explanation, and next step in clear Tamil. Official Act names, Section numbers, and URLs can be kept in English.",
-            "te": "MANDATORY RESPONSE LANGUAGE: Telugu (తెలుగు script). Write every heading, explanation, and next step in clear Telugu. Official Act names, Section numbers, and URLs can be kept in English.",
-            "bn": "MANDATORY RESPONSE LANGUAGE: Bengali (বাংলা script). Write every heading, explanation, and next step in clear Bengali. Official Act names, Section numbers, and URLs can be kept in English.",
-            "mr": "MANDATORY RESPONSE LANGUAGE: Marathi (मराठी/देवनागरी script). Write every heading, explanation, and next step in clear Marathi. Official Act names, Section numbers, and URLs can be kept in English.",
-            "gu": "MANDATORY RESPONSE LANGUAGE: Gujarati (ગુજરાતી script). Write every heading, explanation, and next step in clear Gujarati. Official Act names, Section numbers, and URLs can be kept in English.",
-            "ml": "MANDATORY RESPONSE LANGUAGE: Malayalam (മലയാളം script). Write every heading, explanation, and next step in clear Malayalam. Official Act names, Section numbers, and URLs can be kept in English.",
-            "pa": "MANDATORY RESPONSE LANGUAGE: Punjabi (ਪੰਜਾਬੀ/ਗੁਰਮੁਖੀ script). Write every heading, explanation, and next step in clear Punjabi. Official Act names, Section numbers, and URLs can be kept in English.",
-            "or": "MANDATORY RESPONSE LANGUAGE: Odia (ଓଡ଼ିଆ script). Write every heading, explanation, and next step in clear Odia. Official Act names, Section numbers, and URLs can be kept in English."
-        }.get(target_lang, "Respond in simple English.")
-
         date_prompt_ctx = f"Incident Date: {incident_date}" if incident_date else "Incident Date: Not specified by user"
         state_prompt_ctx = f"State/Jurisdiction: {jurisdiction_state}" if jurisdiction_state else "Jurisdiction: National"
 
@@ -220,20 +281,20 @@ Write your entire answer strictly in the required Target Language script! Do NOT
 
         if chosen_provider == "gemini":
             if gemini_service.is_configured():
-                result = gemini_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                result = gemini_service.generate(prompt, dynamic_system_prompt)
                 provider_used = "gemini"
             if not result or not result.get("success"):
                 logger.info("Gemini unavailable or returned error; attempting local Ollama fallback...")
-                result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                result = ollama_service.generate(prompt, dynamic_system_prompt)
                 provider_used = "ollama (fallback)"
 
         elif chosen_provider == "ollama":
-            result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+            result = ollama_service.generate(prompt, dynamic_system_prompt)
             provider_used = "ollama"
             if not result or not result.get("success"):
                 if gemini_service.is_configured():
                     logger.info("Ollama unavailable or model missing; attempting Google Gemini Flash fallback...")
-                    result = gemini_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                    result = gemini_service.generate(prompt, dynamic_system_prompt)
                     provider_used = "gemini (fallback)"
 
         elif chosen_provider in ("dual", "balanced", "auto"):
@@ -241,27 +302,27 @@ Write your entire answer strictly in the required Target Language script! Do NOT
             # Tries ultra-fast Google Gemini Flash first (~1-2s latency).
             # If Gemini is offline, lacks quota, or times out, immediately falls back to Local Ollama.
             if gemini_service.is_configured():
-                result = gemini_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                result = gemini_service.generate(prompt, dynamic_system_prompt)
                 provider_used = "gemini"
 
             if not result or not result.get("success"):
                 logger.info("Dual mode: engaging Local Ollama engine...")
-                result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                result = ollama_service.generate(prompt, dynamic_system_prompt)
                 provider_used = "ollama"
 
         elif chosen_provider == "claude" and claude_service.is_configured():
-            result = claude_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+            result = claude_service.generate(prompt, dynamic_system_prompt)
             provider_used = "claude"
         elif chosen_provider == "openai" and openai_service.is_configured():
-            result = openai_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+            result = openai_service.generate(prompt, dynamic_system_prompt)
             provider_used = "openai"
         else:
             # Default fallback routing
             if gemini_service.is_configured():
-                result = gemini_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                result = gemini_service.generate(prompt, dynamic_system_prompt)
                 provider_used = "gemini"
             if not result or not result.get("success"):
-                result = ollama_service.generate(prompt, LEGAL_SYSTEM_PROMPT)
+                result = ollama_service.generate(prompt, dynamic_system_prompt)
                 provider_used = "ollama"
 
         if result and result.get("success"):
@@ -507,6 +568,13 @@ Write your entire answer strictly in the required Target Language script! Do NOT
                 f"2. Preserve all transaction records, receipts, written notices, and evidence.\n"
                 f"3. For free court representation under the Legal Services Authorities Act, call NALSA Helpline **15100**."
             )
+            if target_lang != "en":
+                try:
+                    translated = translation_service.translate_text(answer, target_lang=target_lang)
+                    if translation_service.answer_matches_language(translated, target_lang):
+                        answer = translated
+                except Exception as e:
+                    logger.warning("Failed to translate fallback answer into %s: %s", target_lang, e)
 
         return {
             "answer": answer,
