@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Scale, Copy, Check, Sparkles, BookOpen, AlertCircle, Volume2, VolumeX, ShieldAlert, FileText, ExternalLink, Calendar, MapPin } from 'lucide-react';
 import SourceCard from './SourceCard';
 import MarkdownContent from './MarkdownContent';
-import { synthesizeSpeech } from '../services/api';
+import { synthesizeSpeech, isNativeMobileApp } from '../services/api';
 import { TRANSLATIONS } from '../services/i18n';
 
 export default function ChatMessage({ message, onSelectFollowUp, currentLang }) {
@@ -16,6 +16,7 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
   const activeAudioRef = useRef(null);
   const activeAudioUrlRef = useRef(null);
   const speechRequestRef = useRef(0);
+  const speechStartTimerRef = useRef(null);
   const modelLabel = /knowledge base fallback|grounded-kb-synthesizer/i.test(message.modelUsed || '')
     ? t.statusFallback
     : message.modelUsed;
@@ -145,12 +146,16 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
       ? requestedLanguage
       : detectScriptLang(originalText);
     const requestId = ++speechRequestRef.current;
+    if (speechStartTimerRef.current) {
+      window.clearTimeout(speechStartTimerRef.current);
+      speechStartTimerRef.current = null;
+    }
     const availableVoices = speechVoices.length ? speechVoices : speech?.getVoices?.() || [];
     const matchingVoice = availableVoices.find(
       (voice) => voice.lang.toLowerCase().split('-')[0] === languageCode
     );
 
-    if (!speech || !matchingVoice) {
+    if (isNativeMobileApp() || !speech || !matchingVoice) {
       void playGeminiSpeech(plainText, languageCode, requestId);
       return;
     }
@@ -158,13 +163,34 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
     const utterance = new SpeechSynthesisUtterance(plainText);
     utterance.lang = LANG_LOCALES[languageCode] || 'en-IN';
     if (matchingVoice) utterance.voice = matchingVoice;
+    let started = false;
+    speechStartTimerRef.current = window.setTimeout(() => {
+      speechStartTimerRef.current = null;
+      if (!started && speechRequestRef.current === requestId) {
+        speech.cancel();
+        void playGeminiSpeech(plainText, languageCode, requestId);
+      }
+    }, 2500);
     utterance.onstart = () => {
+      started = true;
+      if (speechStartTimerRef.current) {
+        window.clearTimeout(speechStartTimerRef.current);
+        speechStartTimerRef.current = null;
+      }
       if (speechRequestRef.current === requestId) setIsSpeaking(true);
     };
     utterance.onend = () => {
+      if (speechStartTimerRef.current) {
+        window.clearTimeout(speechStartTimerRef.current);
+        speechStartTimerRef.current = null;
+      }
       if (speechRequestRef.current === requestId) setIsSpeaking(false);
     };
     utterance.onerror = (event) => {
+      if (speechStartTimerRef.current) {
+        window.clearTimeout(speechStartTimerRef.current);
+        speechStartTimerRef.current = null;
+      }
       if (speechRequestRef.current !== requestId) return;
       setIsSpeaking(false);
       if (event.error !== 'canceled' && event.error !== 'interrupted') {

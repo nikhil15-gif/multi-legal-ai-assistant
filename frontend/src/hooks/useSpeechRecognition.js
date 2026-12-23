@@ -180,7 +180,12 @@ export function useSpeechRecognition(language = 'auto') {
           setTranscript(finalText);
           setTranscriptLanguage(norm?.language || result.language || targetLang);
         } catch (err) {
-          setError(err.message || 'Voice transcription failed. Please try again or type your question.');
+          const msg = err?.message || '';
+          if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+            setError('Could not reach the voice transcription server. Open Settings to configure your backend URL, or type your question below.');
+          } else {
+            setError(msg || 'Voice transcription failed. Please try again or type your question.');
+          }
         } finally {
           setIsTranscribing(false);
         }

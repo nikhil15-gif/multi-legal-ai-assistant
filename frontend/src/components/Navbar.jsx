@@ -63,8 +63,8 @@ export default function Navbar({
       </div>
 
       {/* Main Taskbar Header */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between min-h-[4.5rem] py-2 gap-3">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between min-h-[4rem] py-2 gap-x-3 gap-y-2">
           {/* 1. Logo & Brand with Properly Aligned Subtitle */}
           <div 
             className="flex items-center gap-3 cursor-pointer group shrink-0 select-none mr-2 sm:mr-4"
@@ -88,8 +88,8 @@ export default function Navbar({
             </div>
           </div>
 
-          {/* 2. Navigation Task Bar (Fixed in header, perfectly aligned icons) */}
-          <nav className="flex items-center space-x-1 sm:space-x-1.5 overflow-x-auto no-scrollbar py-1">
+          {/* 2. Navigation Task Bar (Fixed in header, wraps cleanly to row 2 on narrow mobile screens) */}
+          <nav className="order-3 lg:order-2 w-full lg:w-auto flex items-center space-x-1 sm:space-x-1.5 overflow-x-auto no-scrollbar pt-2 pb-1 lg:py-1 border-t border-amber-500/15 lg:border-t-0">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = currentPage === item.id;
@@ -113,7 +113,7 @@ export default function Navbar({
           </nav>
 
           {/* 3. Right Action Controls */}
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <div className="order-2 lg:order-3 flex items-center gap-2 shrink-0 ml-auto">
             {/* Language Selector Dropdown */}
             <div className="relative inline-flex items-center h-9 rounded-lg border border-amber-500/30 bg-slate-900/90 hover:border-amber-400/60 shadow-sm transition-all focus-within:border-amber-400 focus-within:ring-1 focus-within:ring-amber-400/30 shrink-0">
               <Globe className="w-4 h-4 text-amber-400 absolute left-2.5 pointer-events-none shrink-0" />

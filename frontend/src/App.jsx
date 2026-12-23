@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import DisclaimerBanner from './components/DisclaimerBanner';
 import HomePage from './pages/HomePage';
@@ -13,8 +13,16 @@ import { fetchAiStatus } from './services/api';
 import { Scale, Heart, ShieldAlert, PhoneCall } from 'lucide-react';
 import { TRANSLATIONS } from './services/i18n';
 
+const VALID_PAGES = new Set(['home', 'chat', 'laws', 'documents', 'lawyers', 'about', 'settings']);
+
+function getInitialPage() {
+  if (typeof window === 'undefined') return 'home';
+  const hashPage = window.location.hash.replace(/^#/, '').trim();
+  return VALID_PAGES.has(hashPage) ? hashPage : 'home';
+}
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState('home');
+  const [currentPage, setCurrentPageState] = useState(getInitialPage);
   const [currentLang, setCurrentLang] = useState(() => {
     return localStorage.getItem('legalsaathi_lang') || 'en';
   });
@@ -22,6 +30,31 @@ export default function App() {
   const [chatInitialPrompt, setChatInitialPrompt] = useState(null);
   const { theme, toggleTheme } = useTheme();
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    window.history.replaceState({ page: currentPage }, '', `#${currentPage}`);
+    const handlePopState = (event) => {
+      const next = event.state?.page || getInitialPage();
+      if (VALID_PAGES.has(next)) {
+        setCurrentPageState(next);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const setCurrentPage = useCallback((nextPage) => {
+    const safePage = VALID_PAGES.has(nextPage) ? nextPage : 'home';
+    setCurrentPageState((prev) => {
+      if (prev !== safePage && typeof window !== 'undefined') {
+        window.history.pushState({ page: safePage }, '', `#${safePage}`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return safePage;
+    });
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('legalsaathi_lang', currentLang);

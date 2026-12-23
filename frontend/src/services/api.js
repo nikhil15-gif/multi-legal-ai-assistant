@@ -4,7 +4,37 @@
  * PII redaction controls, statute version registry, and retrieval engine comparison.
  */
 
+import {
+  buildOfflineChatResponse,
+  getOfflineEmergencyContacts,
+  getOfflineLawyerById,
+  getOfflineLawyers,
+  getOfflineLegalCategories,
+  getOfflineLegalProvision,
+  getOfflineStatuteRegistry,
+  searchOfflineLegalKnowledge
+} from './offlineLegalFallback';
+
 const API_URL_STORAGE_KEY = 'legalsaathi_api_url';
+const UNREACHABLE_HTTP_CODES = new Set([502, 503, 504, 530]);
+
+function isNetworkFailure(err) {
+  return (
+    err?.name === 'TypeError' ||
+    err?.name === 'AbortError' ||
+    /failed to fetch|networkerror|load failed|network request failed/i.test(err?.message || '')
+  );
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 export function isNativeMobileApp() {
   if (typeof window === 'undefined') return false;
@@ -112,16 +142,38 @@ export async function sendChatMessage(
     ai_provider: aiProvider || 'auto'
   };
 
-  const response = await fetch(`${getApiBaseUrl()}/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || `Server error: ${response.status}`);
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) {
+      return buildOfflineChatResponse({
+        query,
+        language,
+        jurisdictionState,
+        incidentDate,
+        retrievalMode
+      });
+    }
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || `Server error: ${response.status}`);
+    }
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      return buildOfflineChatResponse({
+        query,
+        language,
+        jurisdictionState,
+        incidentDate,
+        retrievalMode
+      });
+    }
+    throw err;
   }
-  return response.json();
 }
 
 export async function transcribeAudioRecording(audioBlob, language = 'auto') {
@@ -216,9 +268,15 @@ export async function fetchHealth() {
 }
 
 export async function fetchLegalCategories() {
-  const response = await fetch(`${getApiBaseUrl()}/legal/categories`);
-  if (!response.ok) throw new Error('Failed to fetch legal categories');
-  return response.json();
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/categories`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineLegalCategories();
+    if (!response.ok) throw new Error('Failed to fetch legal categories');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) return getOfflineLegalCategories();
+    throw err;
+  }
 }
 
 export async function searchLegalKnowledge(query = '', category = '', jurisdiction = 'National') {
@@ -226,9 +284,19 @@ export async function searchLegalKnowledge(query = '', category = '', jurisdicti
   if (query) params.append('q', query);
   if (category) params.append('category', category);
   if (jurisdiction) params.append('jurisdiction', jurisdiction);
-  const response = await fetch(`${getApiBaseUrl()}/legal/search?${params.toString()}`);
-  if (!response.ok) throw new Error('Legal search failed');
-  return response.json();
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/search?${params.toString()}`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) {
+      return searchOfflineLegalKnowledge(query, category, jurisdiction);
+    }
+    if (!response.ok) throw new Error('Legal search failed');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      return searchOfflineLegalKnowledge(query, category, jurisdiction);
+    }
+    throw err;
+  }
 }
 
 export async function compareRetrieval(query, jurisdiction = 'National', incidentDate = null) {
@@ -242,9 +310,15 @@ export async function compareRetrieval(query, jurisdiction = 'National', inciden
 }
 
 export async function fetchStatuteRegistry() {
-  const response = await fetch(`${getApiBaseUrl()}/legal/sources/registry`);
-  if (!response.ok) throw new Error('Failed to fetch statute sources registry');
-  return response.json();
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/sources/registry`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineStatuteRegistry();
+    if (!response.ok) throw new Error('Failed to fetch statute sources registry');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) return getOfflineStatuteRegistry();
+    throw err;
+  }
 }
 
 export async function updateStatuteSource(payload) {
@@ -259,15 +333,27 @@ export async function updateStatuteSource(payload) {
 }
 
 export async function fetchLegalProvision(documentId) {
-  const response = await fetch(`${getApiBaseUrl()}/legal/provisions/${documentId}`);
-  if (!response.ok) throw new Error('Failed to fetch legal provision');
-  return response.json();
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/provisions/${documentId}`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineLegalProvision(documentId);
+    if (!response.ok) throw new Error('Failed to fetch legal provision');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) return getOfflineLegalProvision(documentId);
+    throw err;
+  }
 }
 
 export async function fetchEmergencyContacts() {
-  const response = await fetch(`${getApiBaseUrl()}/emergency/contacts`);
-  if (!response.ok) throw new Error('Failed to fetch emergency contacts');
-  return response.json();
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/emergency/contacts`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineEmergencyContacts();
+    if (!response.ok) throw new Error('Failed to fetch emergency contacts');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) return getOfflineEmergencyContacts();
+    throw err;
+  }
 }
 
 export async function uploadDocument(file, redactPii = true) {
@@ -365,15 +451,28 @@ export async function fetchLawyers({ query = '', specialization = '', city = '',
   if (court && court !== 'All') params.append('court', court);
   if (language && language !== 'All') params.append('language', language);
   if (legalAid) params.append('legal_aid', 'true');
-  const response = await fetch(`${getApiBaseUrl()}/lawyers?${params.toString()}`);
-  if (!response.ok) throw new Error('Failed to fetch lawyers directory');
-  return response.json();
+  const filterArgs = { query, specialization, city, court, language, legalAid };
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/lawyers?${params.toString()}`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineLawyers(filterArgs);
+    if (!response.ok) throw new Error('Failed to fetch lawyers directory');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) return getOfflineLawyers(filterArgs);
+    throw err;
+  }
 }
 
 export async function fetchLawyerById(lawyerId) {
-  const response = await fetch(`${getApiBaseUrl()}/lawyers/${lawyerId}`);
-  if (!response.ok) throw new Error('Failed to load lawyer details');
-  return response.json();
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/lawyers/${lawyerId}`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineLawyerById(lawyerId);
+    if (!response.ok) throw new Error('Failed to load lawyer details');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) return getOfflineLawyerById(lawyerId);
+    throw err;
+  }
 }
 
 export async function bookConsultation(bookingData) {
