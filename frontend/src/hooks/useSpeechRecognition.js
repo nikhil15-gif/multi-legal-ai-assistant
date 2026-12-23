@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { transcribeAudioRecording, normalizeScript } from '../services/api';
+import { transcribeAudioRecording, normalizeScript, isNativeMobileApp } from '../services/api';
 
 const LANGUAGE_CODE_MAP = {
   en: 'en-IN',
@@ -40,6 +40,7 @@ export function useSpeechRecognition(language = 'auto') {
   const startWatchdogRef = useRef(null);
   const usingWebSpeechRef = useRef(false);
   const preferBackendRecorderRef = useRef(false);
+  const backendVoiceRetryAfterRef = useRef(0);
   const manualStopRef = useRef(false);
   const latestTranscriptRef = useRef('');
 
@@ -181,8 +182,16 @@ export function useSpeechRecognition(language = 'auto') {
           setTranscriptLanguage(norm?.language || result.language || targetLang);
         } catch (err) {
           const msg = err?.message || '';
-          if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-            setError('Could not reach the voice transcription server. Open Settings to configure your backend URL, or type your question below.');
+          if (/failed to fetch|networkerror|load failed|timed out|unreachable/i.test(msg)) {
+            preferBackendRecorderRef.current = false;
+            backendVoiceRetryAfterRef.current = Date.now() + 20000;
+            const hasNativeFallback = typeof window !== 'undefined'
+              && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+            setError(
+              hasNativeFallback
+                ? 'Voice server unreachable — tap the microphone again to try Android voice input, open Settings for server URL, or type below.'
+                : 'Could not reach the voice transcription server. Open Settings to configure your backend URL, or type your question below.'
+            );
           } else {
             setError(msg || 'Voice transcription failed. Please try again or type your question.');
           }
@@ -229,11 +238,11 @@ export function useSpeechRecognition(language = 'auto') {
       ? (window.SpeechRecognition || window.webkitSpeechRecognition)
       : null;
 
-    // Prefer direct MediaRecorder -> backend Gemini/Whisper transcription when selected language
-    // is 'auto' (since Web Speech requires a single fixed locale) or if Web Speech previously failed.
-    const shouldUseBackendRecorder = !SpeechRecognition
+    const backendVoiceCoolDown = Date.now() < backendVoiceRetryAfterRef.current;
+    const shouldUseBackendRecorder = (isNativeMobileApp() && (!backendVoiceCoolDown || !SpeechRecognition))
+      || !SpeechRecognition
       || (preferBackendRecorderRef.current && hasMediaRecorder)
-      || (language === 'auto' && hasMediaRecorder);
+      || (language === 'auto' && hasMediaRecorder && (!backendVoiceCoolDown || !SpeechRecognition));
 
     if (!shouldUseBackendRecorder && SpeechRecognition) {
       try {

@@ -1,18 +1,17 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import DisclaimerBanner from './components/DisclaimerBanner';
 import HomePage from './pages/HomePage';
+import ChatPage from './pages/ChatPage';
+import KnowledgePage from './pages/KnowledgePage';
+import DocumentPage from './pages/DocumentPage';
+import LawyersPage from './pages/LawyersPage';
+import AboutPage from './pages/AboutPage';
+import SettingsPage from './pages/SettingsPage';
 import { useTheme } from './hooks/useTheme';
 import { fetchAiStatus } from './services/api';
-import { Scale, Heart, ShieldAlert, PhoneCall, Loader2 } from 'lucide-react';
+import { Scale, Heart, ShieldAlert, PhoneCall } from 'lucide-react';
 import { TRANSLATIONS } from './services/i18n';
-
-const ChatPage = lazy(() => import('./pages/ChatPage'));
-const KnowledgePage = lazy(() => import('./pages/KnowledgePage'));
-const DocumentPage = lazy(() => import('./pages/DocumentPage'));
-const LawyersPage = lazy(() => import('./pages/LawyersPage'));
-const AboutPage = lazy(() => import('./pages/AboutPage'));
-const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 const VALID_PAGES = new Set(['home', 'chat', 'knowledge', 'document', 'lawyers', 'about', 'settings']);
 
@@ -80,7 +79,7 @@ export default function App() {
 
   useEffect(() => {
     loadAiStatus();
-    const statusTimer = window.setInterval(loadAiStatus, 30000);
+    const statusTimer = window.setInterval(loadAiStatus, 15000);
     return () => window.clearInterval(statusTimer);
   }, []);
 
@@ -114,50 +113,42 @@ export default function App() {
             onStartChatWithPrompt={handleStartChatWithPrompt}
           />
         )}
-        <Suspense
-          fallback={
-            <div className="flex items-center justify-center py-20 text-slate-500 dark:text-slate-400">
-              <Loader2 className="h-6 w-6 animate-spin text-amber-500" />
-            </div>
-          }
-        >
-          {currentPage === 'chat' && (
-            <ChatPage
-              currentLang={currentLang}
-              setCurrentLang={setCurrentLang}
-              initialPrompt={chatInitialPrompt}
-              onClearInitialPrompt={() => setChatInitialPrompt(null)}
-            />
-          )}
-          {currentPage === 'knowledge' && (
-            <KnowledgePage
-              currentLang={currentLang}
-              onAskAboutTopic={handleStartChatWithPrompt}
-            />
-          )}
-          {currentPage === 'document' && (
-            <DocumentPage currentLang={currentLang} />
-          )}
-          {currentPage === 'lawyers' && (
-            <LawyersPage
-              currentLang={currentLang}
-              onStartChatWithPrompt={handleStartChatWithPrompt}
-            />
-          )}
-          {currentPage === 'about' && (
-            <AboutPage currentLang={currentLang} />
-          )}
-          {currentPage === 'settings' && (
-            <SettingsPage
-              currentLang={currentLang}
-              setCurrentLang={setCurrentLang}
-              theme={theme}
-              toggleTheme={toggleTheme}
-              aiStatus={aiStatus}
-              onRefreshAiStatus={loadAiStatus}
-            />
-          )}
-        </Suspense>
+        {currentPage === 'chat' && (
+          <ChatPage
+            currentLang={currentLang}
+            setCurrentLang={setCurrentLang}
+            initialPrompt={chatInitialPrompt}
+            onClearInitialPrompt={() => setChatInitialPrompt(null)}
+          />
+        )}
+        {currentPage === 'knowledge' && (
+          <KnowledgePage
+            currentLang={currentLang}
+            onAskAboutTopic={handleStartChatWithPrompt}
+          />
+        )}
+        {currentPage === 'document' && (
+          <DocumentPage currentLang={currentLang} />
+        )}
+        {currentPage === 'lawyers' && (
+          <LawyersPage
+            currentLang={currentLang}
+            onStartChatWithPrompt={handleStartChatWithPrompt}
+          />
+        )}
+        {currentPage === 'about' && (
+          <AboutPage currentLang={currentLang} />
+        )}
+        {currentPage === 'settings' && (
+          <SettingsPage
+            currentLang={currentLang}
+            setCurrentLang={setCurrentLang}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            aiStatus={aiStatus}
+            onRefreshAiStatus={loadAiStatus}
+          />
+        )}
       </main>
 
       {/* Clean Professional Footer */}

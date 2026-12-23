@@ -402,7 +402,7 @@ class GeminiSpeechService:
                 response = requests.post(
                     url,
                     json=payload,
-                    timeout=8,
+                    timeout=5,
                 )
                 if response.ok:
                     data = response.json()
@@ -473,6 +473,8 @@ class GeminiSpeechService:
         sys_rule = (
             "You are an exact verbatim speech-to-text engine for Indian citizen legal questions. "
             "Listen carefully to the audio and transcribe ONLY the exact spoken words into text. "
+            "If the audio contains only silence, breathing, or background noise with no clear speech, output literally [NO_SPEECH] and nothing else. "
+            "NEVER guess, invent, or hallucinate a sample question when no words were spoken. "
             "Rules: Do NOT answer the question. Do NOT translate. Do NOT summarize. "
             "Do NOT output markdown blocks, quotes, or conversational phrases."
         )
@@ -506,27 +508,29 @@ class GeminiSpeechService:
 
         now = time.time()
         candidate_models = []
-        for m in ("gemini-3.1-flash-lite-preview", "gemini-transcribe-1", "gemini-3-flash-preview", "gemini-3.5-transcribe", "gemini-3.7-flash"):
+        for m in ("gemini-3-flash-preview", "gemini-3.7-flash", "gemini-3.1-flash-lite-preview", "gemini-transcribe-1", "gemini-3.5-transcribe"):
             if m and m not in candidate_models and m not in self._unhealthy_models and self._model_cooldown_until.get(m, 0) <= now:
                 candidate_models.append(m)
-        if not candidate_models:
-            candidate_models = [m for m in ("gemini-3.1-flash-lite-preview", "gemini-transcribe-1", "gemini-3-flash-preview") if m not in self._unhealthy_models]
+        candidate_models = candidate_models[:2]
 
         had_upstream_error = False
         for model_name in candidate_models:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={self.api_key}"
             req_payload = inline_rule_payload if "transcribe" in model_name else base_payload
             try:
-                resp = requests.post(url, json=req_payload, timeout=15)
+                resp = requests.post(url, json=req_payload, timeout=6)
                 if not resp.ok:
                     if resp.status_code == 429:
                         self._model_cooldown_until[model_name] = time.time() + self._cooldown_duration(resp.text)
                         had_upstream_error = True
                     elif resp.status_code in {500, 502, 503, 504}:
-                        self._model_cooldown_until[model_name] = time.time() + 15
+                        self._model_cooldown_until[model_name] = time.time() + 120
                         had_upstream_error = True
                     elif resp.status_code in {400, 404}:
                         self._unhealthy_models.add(model_name)
+                        had_upstream_error = True
+                    else:
+                        had_upstream_error = True
                     logger.warning("Gemini generateContent (%s) audio returned HTTP %s: %s", model_name, resp.status_code, resp.text[:200])
                     continue
 
@@ -539,7 +543,7 @@ class GeminiSpeechService:
                     if text:
                         return text, had_upstream_error
             except Exception as exc:
-                self._model_cooldown_until[model_name] = time.time() + 15
+                self._model_cooldown_until[model_name] = time.time() + 120
                 had_upstream_error = True
                 logger.warning("Gemini generateContent (%s) audio failed: %s", model_name, exc)
         return "", had_upstream_error
@@ -610,7 +614,7 @@ class GeminiSpeechService:
                         "Content-Type": "application/json",
                     },
                     json=payload,
-                    timeout=12,
+                    timeout=6,
                 )
                 if response.ok:
                     data = response.json()
@@ -620,14 +624,16 @@ class GeminiSpeechService:
                         self._model_cooldown_until[interactions_key] = time.time() + self._cooldown_duration(response.text)
                         had_upstream_error = True
                     elif response.status_code in {500, 502, 503, 504}:
-                        self._model_cooldown_until[interactions_key] = time.time() + 15
+                        self._model_cooldown_until[interactions_key] = time.time() + 120
+                        had_upstream_error = True
+                    else:
                         had_upstream_error = True
                     logger.warning(
                         "Interactions API transcription returned HTTP %s; engaging multimodal Gemini fallback.",
                         response.status_code
                     )
             except Exception as exc:
-                self._model_cooldown_until[interactions_key] = time.time() + 15
+                self._model_cooldown_until[interactions_key] = time.time() + 120
                 had_upstream_error = True
                 logger.warning("Interactions API request failed: %s; engaging multimodal Gemini fallback.", exc)
 

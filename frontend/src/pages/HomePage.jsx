@@ -37,7 +37,7 @@ export default function HomePage({ onNavigate, currentLang, onStartChatWithPromp
       </div>
 
       <section className="hero-prism relative isolate min-h-[460px] overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-900/30 bg-slate-950 p-7 text-white shadow-2xl shadow-slate-900/40 sm:p-12">
-        <img src={ladyJusticeHero} alt="" decoding="async" fetchpriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-center sm:object-right filter contrast-105" />
+        <img src={ladyJusticeHero} alt="" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover object-center sm:object-right filter contrast-105" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950 via-slate-950/95 to-slate-950/20" />
         <div className="legal-orbit absolute -left-10 bottom-8 -z-10 h-32 w-32 rounded-full border border-amber-400/20" />
         <div className="absolute bottom-7 right-7 hidden rounded-xl border border-amber-300/30 bg-slate-950/60 px-4 py-2.5 text-xs text-white/90 backdrop-blur-md sm:block font-mono">
@@ -109,7 +109,7 @@ export default function HomePage({ onNavigate, currentLang, onStartChatWithPromp
       <section className="editorial-card overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm dark:border-stone-800 dark:bg-slate-900/90">
         <div className="grid md:grid-cols-[0.9fr_1.1fr]">
           <div className="relative min-h-[240px] overflow-hidden bg-slate-950">
-            <img src={legalLibraryStillLife} alt="" decoding="async" loading="lazy" className="h-full w-full object-cover object-right filter brightness-95" />
+            <img src={legalLibraryStillLife} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-right filter brightness-95" />
             <div className="absolute inset-0 bg-gradient-to-r from-slate-950/20 to-transparent" />
           </div>
           <div className="p-6 sm:p-8 flex flex-col justify-between">

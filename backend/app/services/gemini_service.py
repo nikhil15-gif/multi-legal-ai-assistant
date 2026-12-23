@@ -136,13 +136,14 @@ class GeminiService:
 
         now = time.time()
         models_to_try = []
-        for m in (self.fallback_model, "gemini-flash-latest", "gemini-3-flash-preview", "gemini-3.7-flash", "gemini-3.5-flash-lite", self.model):
+        for m in (self.model, "gemini-3-flash-preview", self.fallback_model, "gemini-3.7-flash"):
             if m and m not in models_to_try and m not in self._unhealthy_models and self._cooldown_until.get(m, 0) <= now:
                 models_to_try.append(m)
         if not models_to_try:
-            models_to_try = ["gemini-3.1-flash-lite-preview", "gemini-flash-latest", "gemini-3-flash-preview"]
+            models_to_try = [self.model, "gemini-3-flash-preview"]
         last_error = None
-        req_timeout = max(self.timeout_seconds, 18)
+        req_timeout = min(max(self.timeout_seconds, 8), 10)
+        models_to_try = models_to_try[:2]
 
         for model_name in models_to_try:
             t0 = time.time()
@@ -184,15 +185,15 @@ class GeminiService:
                             }
 
                 if resp.status_code == 429:
-                    self._cooldown_until[model_name] = time.time() + (1800.0 if "per day" in resp.text.lower() else 15.0)
+                    self._cooldown_until[model_name] = time.time() + (1800.0 if "per day" in resp.text.lower() else 60.0)
                 elif resp.status_code == 503:
-                    self._cooldown_until[model_name] = time.time() + 15.0
+                    self._cooldown_until[model_name] = time.time() + 120.0
                 elif resp.status_code in {400, 404}:
                     self._unhealthy_models.add(model_name)
                 last_error = f"Gemini ({model_name}) HTTP {resp.status_code}: {resp.text[:120]}"
                 logger.warning("Gemini model %s returned status %s. Trying alternate model...", model_name, resp.status_code)
             except Exception as exc:
-                self._cooldown_until[model_name] = time.time() + 15.0
+                self._cooldown_until[model_name] = time.time() + 120.0
                 last_error = f"Gemini connection error: {str(exc)[:120]}"
                 logger.warning("Gemini exception on %s: %s", model_name, exc)
 

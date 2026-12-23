@@ -17,19 +17,18 @@ import {
 
 const API_URL_STORAGE_KEY = 'legalsaathi_api_url';
 const UNREACHABLE_HTTP_CODES = new Set([502, 503, 504, 530]);
-const BACKEND_OFFLINE_COOLDOWN_MS = 20_000;
-let backendOfflineUntil = 0;
+let offlineCooldownUntil = 0;
 
-function markBackendReachable() {
-  backendOfflineUntil = 0;
+function isOfflineCooldownActive() {
+  return Date.now() < offlineCooldownUntil;
 }
 
-function markBackendOffline() {
-  backendOfflineUntil = Date.now() + BACKEND_OFFLINE_COOLDOWN_MS;
+function markServerUnreachable() {
+  offlineCooldownUntil = Date.now() + 15000;
 }
 
-function isBackendRecentlyOffline() {
-  return Date.now() < backendOfflineUntil;
+function markServerReachable() {
+  offlineCooldownUntil = 0;
 }
 
 function isNetworkFailure(err) {
@@ -40,35 +39,19 @@ function isNetworkFailure(err) {
   );
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 2500) {
+function isUnexpectedResponse(response) {
+  if (UNREACHABLE_HTTP_CODES.has(response.status)) return true;
+  const contentType = (response.headers?.get('content-type') || '').toLowerCase();
+  return response.ok && contentType && !contentType.includes('json');
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } finally {
     clearTimeout(timeoutId);
-  }
-}
-
-async function fetchJsonWithFallback(path, offlineFallbackFn, errorMessage, timeoutMs = 2500) {
-  if (isBackendRecentlyOffline()) {
-    return offlineFallbackFn();
-  }
-  try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}${path}`, {}, timeoutMs);
-    if (UNREACHABLE_HTTP_CODES.has(response.status)) {
-      markBackendOffline();
-      return offlineFallbackFn();
-    }
-    if (!response.ok) throw new Error(errorMessage);
-    markBackendReachable();
-    return response.json();
-  } catch (err) {
-    if (isNetworkFailure(err)) {
-      markBackendOffline();
-      return offlineFallbackFn();
-    }
-    throw err;
   }
 }
 
@@ -105,6 +88,7 @@ export function getStoredBackendUrl() {
 }
 
 export function setStoredBackendUrl(rawUrl) {
+  markServerReachable();
   const cleaned = normalizeServerInput(rawUrl);
   try {
     if (!cleaned) {
@@ -115,7 +99,6 @@ export function setStoredBackendUrl(rawUrl) {
   } catch {
     // ignore storage errors
   }
-  markBackendReachable();
   return cleaned;
 }
 
@@ -135,6 +118,7 @@ export function getApiBaseUrl() {
 }
 
 export async function testBackendUrl(candidateUrl) {
+  markServerReachable();
   const cleaned = normalizeServerInput(candidateUrl);
   const targetBase = cleaned
     ? `${cleaned}/api`
@@ -147,8 +131,12 @@ export async function testBackendUrl(candidateUrl) {
     if (!response.ok) {
       throw new Error(`Server responded with HTTP ${response.status}`);
     }
+    const contentType = (response.headers?.get('content-type') || '').toLowerCase();
+    if (contentType && !contentType.includes('json')) {
+      throw new Error(`Expected JSON from ${targetBase}/health, received non-JSON page`);
+    }
     const data = await response.json();
-    markBackendReachable();
+    markServerReachable();
     return { ok: true, apiBase: targetBase, cleanedOrigin: cleaned, data };
   } catch (err) {
     if (err.name === 'AbortError') {
@@ -180,46 +168,48 @@ export async function sendChatMessage(
     ai_provider: aiProvider || 'auto'
   };
 
-  const fallbackPayload = {
-    query,
-    language,
-    jurisdictionState,
-    incidentDate,
-    retrievalMode
-  };
-
-  if (isBackendRecentlyOffline()) {
-    try {
-      const probe = await fetchWithTimeout(`${getApiBaseUrl()}/health`, {}, 1500);
-      if (!probe.ok) {
-        return buildOfflineChatResponse(fallbackPayload);
-      }
-      markBackendReachable();
-    } catch {
-      return buildOfflineChatResponse(fallbackPayload);
-    }
+  if (isOfflineCooldownActive()) {
+    return buildOfflineChatResponse({
+      query,
+      language,
+      jurisdictionState,
+      incidentDate,
+      retrievalMode
+    });
   }
 
   try {
-    const response = await fetch(`${getApiBaseUrl()}/chat`, {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    });
-    if (UNREACHABLE_HTTP_CODES.has(response.status)) {
-      markBackendOffline();
-      return buildOfflineChatResponse(fallbackPayload);
+    }, 25000);
+    if (isUnexpectedResponse(response)) {
+      markServerUnreachable();
+      return buildOfflineChatResponse({
+        query,
+        language,
+        jurisdictionState,
+        incidentDate,
+        retrievalMode
+      });
     }
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.detail || `Server error: ${response.status}`);
     }
-    markBackendReachable();
+    markServerReachable();
     return response.json();
   } catch (err) {
     if (isNetworkFailure(err)) {
-      markBackendOffline();
-      return buildOfflineChatResponse(fallbackPayload);
+      markServerUnreachable();
+      return buildOfflineChatResponse({
+        query,
+        language,
+        jurisdictionState,
+        incidentDate,
+        retrievalMode
+      });
     }
     throw err;
   }
@@ -235,7 +225,7 @@ export async function transcribeAudioRecording(audioBlob, language = 'auto') {
   formData.append('file', audioBlob, `voice-question.${extension}`);
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 120_000);
+  const timeoutId = setTimeout(() => controller.abort(), 20_000);
   let response;
   try {
     response = await fetch(`${getApiBaseUrl()}/speech/transcribe?language=${encodeURIComponent(language)}`, {
@@ -244,8 +234,9 @@ export async function transcribeAudioRecording(audioBlob, language = 'auto') {
       signal: controller.signal
     });
   } catch (error) {
+    markServerUnreachable();
     if (error.name === 'AbortError') {
-      throw new Error('Voice transcription took too long. Try a shorter recording, then tap the microphone again.');
+      throw new Error('Voice server timed out. Check your backend connection in Settings or try a shorter clip.');
     }
     throw error;
   } finally {
@@ -255,12 +246,13 @@ export async function transcribeAudioRecording(audioBlob, language = 'auto') {
   if (!response.ok) {
     throw new Error(data.detail || 'Voice transcription failed. Please try again or type your question.');
   }
+  markServerReachable();
   return data;
 }
 
 export async function synthesizeSpeech(text, language = 'en') {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 90_000);
+  const timeoutId = setTimeout(() => controller.abort(), 25_000);
   let response;
   try {
     response = await fetch(`${getApiBaseUrl()}/speech/synthesize`, {
@@ -270,10 +262,11 @@ export async function synthesizeSpeech(text, language = 'en') {
       signal: controller.signal
     });
   } catch (error) {
+    markServerUnreachable();
     if (error.name === 'AbortError') {
       throw new Error('Preparing the voice took too long. Tap Listen to try again.');
     }
-    throw new Error('Could not connect to the voice service. Check that the app server is running, then try again.');
+    throw new Error('Could not connect to the voice service. Check Settings or try again.');
   } finally {
     clearTimeout(timeoutId);
   }
@@ -286,17 +279,18 @@ export async function synthesizeSpeech(text, language = 'en') {
   if (!audioBlob.size || !audioBlob.type.includes('audio')) {
     throw new Error('The voice service returned no playable audio. Tap Listen to try again.');
   }
+  markServerReachable();
   return audioBlob;
 }
 
 export async function normalizeScript(text, language = 'auto') {
-  if (!text || !text.trim()) return { text: '', language: 'en', converted: false };
+  if (!text || !text.trim() || isOfflineCooldownActive()) return { text, language, converted: false };
   try {
-    const response = await fetch(`${getApiBaseUrl()}/speech/normalize-script`, {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/speech/normalize-script`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, language })
-    });
+    }, 3500);
     if (!response.ok) return { text, language, converted: false };
     return await response.json();
   } catch {
@@ -305,42 +299,72 @@ export async function normalizeScript(text, language = 'auto') {
 }
 
 export async function fetchAiStatus() {
+  if (isOfflineCooldownActive()) {
+    throw new Error('Backend offline cooldown active');
+  }
   try {
-    const response = await fetchWithTimeout(`${getApiBaseUrl()}/ai/status`, {}, 2500);
-    if (UNREACHABLE_HTTP_CODES.has(response.status)) {
-      markBackendOffline();
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/ai/status`, {}, 3500);
+    if (!response.ok || isUnexpectedResponse(response)) {
+      if (isUnexpectedResponse(response)) markServerUnreachable();
       throw new Error('Failed to fetch AI provider status');
     }
-    if (!response.ok) throw new Error('Failed to fetch AI provider status');
-    markBackendReachable();
+    markServerReachable();
     return response.json();
   } catch (err) {
-    if (isNetworkFailure(err)) markBackendOffline();
+    if (isNetworkFailure(err)) markServerUnreachable();
     throw err;
   }
 }
 
 export async function fetchHealth() {
-  const response = await fetchWithTimeout(`${getApiBaseUrl()}/health`, {}, 2500);
+  const response = await fetchWithTimeout(`${getApiBaseUrl()}/health`, {}, 3500);
   if (!response.ok) throw new Error('Backend health check failed');
-  markBackendReachable();
+  markServerReachable();
   return response.json();
 }
 
 export async function fetchLegalCategories() {
-  return fetchJsonWithFallback('/legal/categories', getOfflineLegalCategories, 'Failed to fetch legal categories');
+  if (isOfflineCooldownActive()) return getOfflineLegalCategories();
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/categories`, {}, 3500);
+    if (isUnexpectedResponse(response)) {
+      markServerUnreachable();
+      return getOfflineLegalCategories();
+    }
+    if (!response.ok) throw new Error('Failed to fetch legal categories');
+    markServerReachable();
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      markServerUnreachable();
+      return getOfflineLegalCategories();
+    }
+    throw err;
+  }
 }
 
 export async function searchLegalKnowledge(query = '', category = '', jurisdiction = 'National') {
+  if (isOfflineCooldownActive()) return searchOfflineLegalKnowledge(query, category, jurisdiction);
   const params = new URLSearchParams();
   if (query) params.append('q', query);
   if (category) params.append('category', category);
   if (jurisdiction) params.append('jurisdiction', jurisdiction);
-  return fetchJsonWithFallback(
-    `/legal/search?${params.toString()}`,
-    () => searchOfflineLegalKnowledge(query, category, jurisdiction),
-    'Legal search failed'
-  );
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/search?${params.toString()}`, {}, 3500);
+    if (isUnexpectedResponse(response)) {
+      markServerUnreachable();
+      return searchOfflineLegalKnowledge(query, category, jurisdiction);
+    }
+    if (!response.ok) throw new Error('Legal search failed');
+    markServerReachable();
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      markServerUnreachable();
+      return searchOfflineLegalKnowledge(query, category, jurisdiction);
+    }
+    throw err;
+  }
 }
 
 export async function compareRetrieval(query, jurisdiction = 'National', incidentDate = null) {
@@ -354,7 +378,23 @@ export async function compareRetrieval(query, jurisdiction = 'National', inciden
 }
 
 export async function fetchStatuteRegistry() {
-  return fetchJsonWithFallback('/legal/sources/registry', getOfflineStatuteRegistry, 'Failed to fetch statute sources registry');
+  if (isOfflineCooldownActive()) return getOfflineStatuteRegistry();
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/sources/registry`, {}, 3500);
+    if (isUnexpectedResponse(response)) {
+      markServerUnreachable();
+      return getOfflineStatuteRegistry();
+    }
+    if (!response.ok) throw new Error('Failed to fetch statute sources registry');
+    markServerReachable();
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      markServerUnreachable();
+      return getOfflineStatuteRegistry();
+    }
+    throw err;
+  }
 }
 
 export async function updateStatuteSource(payload) {
@@ -369,15 +409,27 @@ export async function updateStatuteSource(payload) {
 }
 
 export async function fetchLegalProvision(documentId) {
-  return fetchJsonWithFallback(
-    `/legal/provisions/${documentId}`,
-    () => getOfflineLegalProvision(documentId),
-    'Failed to fetch legal provision'
-  );
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/legal/provisions/${documentId}`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineLegalProvision(documentId);
+    if (!response.ok) throw new Error('Failed to fetch legal provision');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) return getOfflineLegalProvision(documentId);
+    throw err;
+  }
 }
 
 export async function fetchEmergencyContacts() {
-  return fetchJsonWithFallback('/emergency/contacts', getOfflineEmergencyContacts, 'Failed to fetch emergency contacts');
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/emergency/contacts`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineEmergencyContacts();
+    if (!response.ok) throw new Error('Failed to fetch emergency contacts');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) return getOfflineEmergencyContacts();
+    throw err;
+  }
 }
 
 export async function uploadDocument(file, redactPii = true) {
@@ -456,22 +508,20 @@ export async function fetchFeedbackList(limit = 20, offset = 0, category = null)
   if (limit) params.append('limit', limit);
   if (offset) params.append('offset', offset);
   if (category && category !== 'All') params.append('category', category);
-  return fetchJsonWithFallback(
-    `/feedback?${params.toString()}`,
-    () => ({ items: [], stats: null }),
-    'Failed to load feedback reviews'
-  );
+  const response = await fetch(`${getApiBaseUrl()}/feedback?${params.toString()}`);
+  if (!response.ok) throw new Error('Failed to load feedback reviews');
+  return response.json();
 }
 
 export async function fetchFeedbackCategories() {
-  return fetchJsonWithFallback(
-    '/feedback/categories',
-    () => ({ categories: [] }),
-    'Failed to load feedback categories'
-  );
+  const response = await fetch(`${getApiBaseUrl()}/feedback/categories`);
+  if (!response.ok) throw new Error('Failed to load feedback categories');
+  return response.json();
 }
 
 export async function fetchLawyers({ query = '', specialization = '', city = '', court = '', language = '', legalAid = false } = {}) {
+  const filterArgs = { query, specialization, city, court, language, legalAid };
+  if (isOfflineCooldownActive()) return getOfflineLawyers(filterArgs);
   const params = new URLSearchParams();
   if (query) params.append('q', query);
   if (specialization && specialization !== 'All') params.append('specialization', specialization);
@@ -479,20 +529,34 @@ export async function fetchLawyers({ query = '', specialization = '', city = '',
   if (court && court !== 'All') params.append('court', court);
   if (language && language !== 'All') params.append('language', language);
   if (legalAid) params.append('legal_aid', 'true');
-  const filterArgs = { query, specialization, city, court, language, legalAid };
-  return fetchJsonWithFallback(
-    `/lawyers?${params.toString()}`,
-    () => getOfflineLawyers(filterArgs),
-    'Failed to fetch lawyers directory'
-  );
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/lawyers?${params.toString()}`, {}, 3500);
+    if (isUnexpectedResponse(response)) {
+      markServerUnreachable();
+      return getOfflineLawyers(filterArgs);
+    }
+    if (!response.ok) throw new Error('Failed to fetch lawyers directory');
+    markServerReachable();
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      markServerUnreachable();
+      return getOfflineLawyers(filterArgs);
+    }
+    throw err;
+  }
 }
 
 export async function fetchLawyerById(lawyerId) {
-  return fetchJsonWithFallback(
-    `/lawyers/${lawyerId}`,
-    () => getOfflineLawyerById(lawyerId),
-    'Failed to load lawyer details'
-  );
+  try {
+    const response = await fetchWithTimeout(`${getApiBaseUrl()}/lawyers/${lawyerId}`);
+    if (UNREACHABLE_HTTP_CODES.has(response.status)) return getOfflineLawyerById(lawyerId);
+    if (!response.ok) throw new Error('Failed to load lawyer details');
+    return response.json();
+  } catch (err) {
+    if (isNetworkFailure(err)) return getOfflineLawyerById(lawyerId);
+    throw err;
+  }
 }
 
 export async function bookConsultation(bookingData) {
@@ -507,7 +571,9 @@ export async function bookConsultation(bookingData) {
 }
 
 export async function fetchCacheStats() {
-  return fetchJsonWithFallback('/cache/stats', () => null, 'Failed to load cache statistics');
+  const response = await fetch(`${getApiBaseUrl()}/cache/stats`);
+  if (!response.ok) throw new Error('Failed to load cache statistics');
+  return response.json();
 }
 
 export async function clearCacheMemory() {
