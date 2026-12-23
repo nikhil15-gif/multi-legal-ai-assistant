@@ -4,7 +4,93 @@
  * PII redaction controls, statute version registry, and retrieval engine comparison.
  */
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const API_URL_STORAGE_KEY = 'legalsaathi_api_url';
+
+export function isNativeMobileApp() {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    window.Capacitor?.isNativePlatform?.()
+    || window.location?.protocol === 'capacitor:'
+  );
+}
+
+function normalizeServerInput(rawUrl) {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed || trimmed === '/api' || trimmed.toLowerCase() === 'proxy') {
+    return '';
+  }
+  let normalized = trimmed.replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(normalized)) {
+    const looksLocal = /^(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(normalized);
+    normalized = `${looksLocal ? 'http' : 'https'}://${normalized}`;
+  }
+  if (/\/api$/i.test(normalized)) {
+    normalized = normalized.slice(0, -4);
+  }
+  return normalized.replace(/\/+$/, '');
+}
+
+export function getStoredBackendUrl() {
+  try {
+    return localStorage.getItem(API_URL_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredBackendUrl(rawUrl) {
+  const cleaned = normalizeServerInput(rawUrl);
+  try {
+    if (!cleaned) {
+      localStorage.removeItem(API_URL_STORAGE_KEY);
+    } else {
+      localStorage.setItem(API_URL_STORAGE_KEY, cleaned);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return cleaned;
+}
+
+export function getApiBaseUrl() {
+  const stored = normalizeServerInput(getStoredBackendUrl());
+  if (stored) {
+    return `${stored}/api`;
+  }
+  const envUrl = normalizeServerInput(import.meta.env.VITE_API_URL || '');
+  if (envUrl) {
+    return `${envUrl}/api`;
+  }
+  if (isNativeMobileApp()) {
+    return 'http://10.0.2.2:8000/api';
+  }
+  return '/api';
+}
+
+export async function testBackendUrl(candidateUrl) {
+  const cleaned = normalizeServerInput(candidateUrl);
+  const targetBase = cleaned
+    ? `${cleaned}/api`
+    : (isNativeMobileApp() ? 'http://10.0.2.2:8000/api' : '/api');
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(`${targetBase}/health`, { signal: controller.signal });
+    if (!response.ok) {
+      throw new Error(`Server responded with HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    return { ok: true, apiBase: targetBase, cleanedOrigin: cleaned, data };
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error(`Connection timed out reaching ${targetBase}/health`);
+    }
+    throw new Error(`Could not reach ${targetBase}/health (${err.message})`);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 export async function sendChatMessage(
   query,
@@ -26,7 +112,7 @@ export async function sendChatMessage(
     ai_provider: aiProvider || 'auto'
   };
 
-  const response = await fetch(`${API_BASE}/chat`, {
+  const response = await fetch(`${getApiBaseUrl()}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -40,14 +126,18 @@ export async function sendChatMessage(
 
 export async function transcribeAudioRecording(audioBlob, language = 'auto') {
   const formData = new FormData();
-  const extension = audioBlob.type.includes('mp4') ? 'mp4' : 'webm';
+  const extension = audioBlob.type.includes('mp4')
+    ? 'mp4'
+    : audioBlob.type.includes('ogg')
+      ? 'ogg'
+      : 'webm';
   formData.append('file', audioBlob, `voice-question.${extension}`);
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120_000);
   let response;
   try {
-    response = await fetch(`${API_BASE}/speech/transcribe?language=${encodeURIComponent(language)}`, {
+    response = await fetch(`${getApiBaseUrl()}/speech/transcribe?language=${encodeURIComponent(language)}`, {
       method: 'POST',
       body: formData,
       signal: controller.signal
@@ -72,7 +162,7 @@ export async function synthesizeSpeech(text, language = 'en') {
   const timeoutId = setTimeout(() => controller.abort(), 90_000);
   let response;
   try {
-    response = await fetch(`${API_BASE}/speech/synthesize`, {
+    response = await fetch(`${getApiBaseUrl()}/speech/synthesize`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, language }),
@@ -101,7 +191,7 @@ export async function synthesizeSpeech(text, language = 'en') {
 export async function normalizeScript(text, language = 'auto') {
   if (!text || !text.trim()) return { text: '', language: 'en', converted: false };
   try {
-    const response = await fetch(`${API_BASE}/speech/normalize-script`, {
+    const response = await fetch(`${getApiBaseUrl()}/speech/normalize-script`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, language })
@@ -114,19 +204,19 @@ export async function normalizeScript(text, language = 'auto') {
 }
 
 export async function fetchAiStatus() {
-  const response = await fetch(`${API_BASE}/ai/status`);
+  const response = await fetch(`${getApiBaseUrl()}/ai/status`);
   if (!response.ok) throw new Error('Failed to fetch AI provider status');
   return response.json();
 }
 
 export async function fetchHealth() {
-  const response = await fetch(`${API_BASE}/health`);
+  const response = await fetch(`${getApiBaseUrl()}/health`);
   if (!response.ok) throw new Error('Backend health check failed');
   return response.json();
 }
 
 export async function fetchLegalCategories() {
-  const response = await fetch(`${API_BASE}/legal/categories`);
+  const response = await fetch(`${getApiBaseUrl()}/legal/categories`);
   if (!response.ok) throw new Error('Failed to fetch legal categories');
   return response.json();
 }
@@ -136,7 +226,7 @@ export async function searchLegalKnowledge(query = '', category = '', jurisdicti
   if (query) params.append('q', query);
   if (category) params.append('category', category);
   if (jurisdiction) params.append('jurisdiction', jurisdiction);
-  const response = await fetch(`${API_BASE}/legal/search?${params.toString()}`);
+  const response = await fetch(`${getApiBaseUrl()}/legal/search?${params.toString()}`);
   if (!response.ok) throw new Error('Legal search failed');
   return response.json();
 }
@@ -146,19 +236,19 @@ export async function compareRetrieval(query, jurisdiction = 'National', inciden
   params.append('q', query);
   if (jurisdiction) params.append('jurisdiction', jurisdiction);
   if (incidentDate) params.append('incident_date', incidentDate);
-  const response = await fetch(`${API_BASE}/legal/retrieval/compare?${params.toString()}`);
+  const response = await fetch(`${getApiBaseUrl()}/legal/retrieval/compare?${params.toString()}`);
   if (!response.ok) throw new Error('Retrieval comparison failed');
   return response.json();
 }
 
 export async function fetchStatuteRegistry() {
-  const response = await fetch(`${API_BASE}/legal/sources/registry`);
+  const response = await fetch(`${getApiBaseUrl()}/legal/sources/registry`);
   if (!response.ok) throw new Error('Failed to fetch statute sources registry');
   return response.json();
 }
 
 export async function updateStatuteSource(payload) {
-  const response = await fetch(`${API_BASE}/legal/sources/update`, {
+  const response = await fetch(`${getApiBaseUrl()}/legal/sources/update`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -169,13 +259,13 @@ export async function updateStatuteSource(payload) {
 }
 
 export async function fetchLegalProvision(documentId) {
-  const response = await fetch(`${API_BASE}/legal/provisions/${documentId}`);
+  const response = await fetch(`${getApiBaseUrl()}/legal/provisions/${documentId}`);
   if (!response.ok) throw new Error('Failed to fetch legal provision');
   return response.json();
 }
 
 export async function fetchEmergencyContacts() {
-  const response = await fetch(`${API_BASE}/emergency/contacts`);
+  const response = await fetch(`${getApiBaseUrl()}/emergency/contacts`);
   if (!response.ok) throw new Error('Failed to fetch emergency contacts');
   return response.json();
 }
@@ -185,7 +275,7 @@ export async function uploadDocument(file, redactPii = true) {
   formData.append('file', file);
   formData.append('redact_pii', redactPii.toString());
 
-  const response = await fetch(`${API_BASE}/documents/upload`, {
+  const response = await fetch(`${getApiBaseUrl()}/documents/upload`, {
     method: 'POST',
     body: formData
   });
@@ -197,7 +287,7 @@ export async function uploadDocument(file, redactPii = true) {
 }
 
 export async function askDocument(docId, question, language = 'auto', purgeAfter = false) {
-  const response = await fetch(`${API_BASE}/documents/ask`, {
+  const response = await fetch(`${getApiBaseUrl()}/documents/ask`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -215,7 +305,7 @@ export async function askDocument(docId, question, language = 'auto', purgeAfter
 }
 
 export async function summarizeDocument(docId, language = 'en', purgeAfter = false) {
-  const response = await fetch(`${API_BASE}/documents/summarize`, {
+  const response = await fetch(`${getApiBaseUrl()}/documents/summarize`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -232,7 +322,7 @@ export async function summarizeDocument(docId, language = 'en', purgeAfter = fal
 }
 
 export async function deleteDocument(docId) {
-  const response = await fetch(`${API_BASE}/documents/${docId}`, {
+  const response = await fetch(`${getApiBaseUrl()}/documents/${docId}`, {
     method: 'DELETE'
   });
   const data = await response.json().catch(() => ({}));
@@ -241,7 +331,7 @@ export async function deleteDocument(docId) {
 }
 
 export async function submitFeedback(feedbackData) {
-  const response = await fetch(`${API_BASE}/feedback`, {
+  const response = await fetch(`${getApiBaseUrl()}/feedback`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(feedbackData)
@@ -256,13 +346,13 @@ export async function fetchFeedbackList(limit = 20, offset = 0, category = null)
   if (limit) params.append('limit', limit);
   if (offset) params.append('offset', offset);
   if (category && category !== 'All') params.append('category', category);
-  const response = await fetch(`${API_BASE}/feedback?${params.toString()}`);
+  const response = await fetch(`${getApiBaseUrl()}/feedback?${params.toString()}`);
   if (!response.ok) throw new Error('Failed to load feedback reviews');
   return response.json();
 }
 
 export async function fetchFeedbackCategories() {
-  const response = await fetch(`${API_BASE}/feedback/categories`);
+  const response = await fetch(`${getApiBaseUrl()}/feedback/categories`);
   if (!response.ok) throw new Error('Failed to load feedback categories');
   return response.json();
 }
@@ -275,19 +365,19 @@ export async function fetchLawyers({ query = '', specialization = '', city = '',
   if (court && court !== 'All') params.append('court', court);
   if (language && language !== 'All') params.append('language', language);
   if (legalAid) params.append('legal_aid', 'true');
-  const response = await fetch(`${API_BASE}/lawyers?${params.toString()}`);
+  const response = await fetch(`${getApiBaseUrl()}/lawyers?${params.toString()}`);
   if (!response.ok) throw new Error('Failed to fetch lawyers directory');
   return response.json();
 }
 
 export async function fetchLawyerById(lawyerId) {
-  const response = await fetch(`${API_BASE}/lawyers/${lawyerId}`);
+  const response = await fetch(`${getApiBaseUrl()}/lawyers/${lawyerId}`);
   if (!response.ok) throw new Error('Failed to load lawyer details');
   return response.json();
 }
 
 export async function bookConsultation(bookingData) {
-  const response = await fetch(`${API_BASE}/lawyers/consultation`, {
+  const response = await fetch(`${getApiBaseUrl()}/lawyers/consultation`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(bookingData)
@@ -298,13 +388,13 @@ export async function bookConsultation(bookingData) {
 }
 
 export async function fetchCacheStats() {
-  const response = await fetch(`${API_BASE}/cache/stats`);
+  const response = await fetch(`${getApiBaseUrl()}/cache/stats`);
   if (!response.ok) throw new Error('Failed to load cache statistics');
   return response.json();
 }
 
 export async function clearCacheMemory() {
-  const response = await fetch(`${API_BASE}/cache/clear`, {
+  const response = await fetch(`${getApiBaseUrl()}/cache/clear`, {
     method: 'POST'
   });
   if (!response.ok) throw new Error('Failed to clear cache memory');
