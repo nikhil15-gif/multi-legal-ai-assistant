@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { transcribeAudioRecording, normalizeScript, isNativeMobileApp, shouldUseRemoteVoiceEndpoint } from '../services/api';
+import { isNativeAndroidSpeechAvailable, listenWithNativeAndroid } from '../services/nativeSpeech';
 
 const LANGUAGE_CODE_MAP = {
   en: 'en-IN',
@@ -49,7 +50,8 @@ export function useSpeechRecognition(language = 'auto') {
     && typeof MediaRecorder !== 'undefined'
     && Boolean(navigator.mediaDevices?.getUserMedia);
 
-  const isSupported = hasWebSpeech || hasMediaRecorder;
+  const hasNativeAndroidSpeech = isNativeAndroidSpeechAvailable();
+  const isSupported = hasNativeAndroidSpeech || hasWebSpeech || hasMediaRecorder;
 
   const detachRecognition = useCallback(() => {
     if (startWatchdogRef.current) {
@@ -182,9 +184,28 @@ export function useSpeechRecognition(language = 'auto') {
           setTranscriptLanguage(norm?.language || result.language || targetLang);
         } catch (err) {
           const msg = err?.message || '';
-          if (/failed to fetch|networkerror|load failed|timed out|unreachable/i.test(msg)) {
+          if (/failed to fetch|networkerror|load failed|timed out|unreachable|no backend server/i.test(msg)) {
             preferBackendRecorderRef.current = false;
             backendVoiceRetryAfterRef.current = Date.now() + 20000;
+            if (isNativeAndroidSpeechAvailable()) {
+              setIsTranscribing(false);
+              try {
+                setIsListening(true);
+                const nativeRes = await listenWithNativeAndroid(targetLang);
+                if (nativeRes?.text?.trim()) {
+                  const textVal = nativeRes.text.trim();
+                  latestTranscriptRef.current = textVal;
+                  setTranscript(textVal);
+                  setTranscriptLanguage(nativeRes.language || targetLang);
+                  return;
+                }
+              } catch (nativeErr) {
+                const code = String(nativeErr?.code || nativeErr?.message || '');
+                if (/CANCELED/i.test(code)) return;
+              } finally {
+                setIsListening(false);
+              }
+            }
             const hasNativeFallback = typeof window !== 'undefined'
               && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
             setError(
@@ -240,6 +261,40 @@ export function useSpeechRecognition(language = 'auto') {
 
     const remoteVoiceAvailable = shouldUseRemoteVoiceEndpoint();
     const backendVoiceCoolDown = Date.now() < backendVoiceRetryAfterRef.current;
+
+    if (isNativeAndroidSpeechAvailable() && (!remoteVoiceAvailable || backendVoiceCoolDown)) {
+      try {
+        clearRecordingResources();
+        setIsStarting(true);
+        setIsListening(true);
+        const nativeRes = await listenWithNativeAndroid(language);
+        setIsStarting(false);
+        setIsListening(false);
+        if (nativeRes?.text?.trim()) {
+          const norm = await normalizeScript(nativeRes.text.trim(), language);
+          const finalText = (norm && norm.converted && norm.text) ? norm.text : nativeRes.text.trim();
+          latestTranscriptRef.current = finalText;
+          setTranscript(finalText);
+          setTranscriptLanguage(norm?.language || nativeRes.language || language);
+          return;
+        }
+        setError('No speech was recognized. Tap the microphone and speak clearly.');
+        return;
+      } catch (nativeErr) {
+        setIsStarting(false);
+        setIsListening(false);
+        const errTag = String(nativeErr?.code || nativeErr?.message || '');
+        if (/CANCELED/i.test(errTag)) {
+          return;
+        }
+        if (/NO_SPEECH/i.test(errTag)) {
+          setError('No speech was detected. Tap the mic and speak clearly.');
+          return;
+        }
+        // If Google/Android native recognizer is unavailable on this ROM, fall through to WebSpeech/MediaRecorder
+      }
+    }
+
     const shouldUseBackendRecorder =
       ((remoteVoiceAvailable && !backendVoiceCoolDown) && hasMediaRecorder && (isNativeMobileApp() || preferBackendRecorderRef.current || language === 'auto'))
       || (!SpeechRecognition && hasMediaRecorder);

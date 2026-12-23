@@ -3,6 +3,7 @@ import { Scale, Copy, Check, Sparkles, BookOpen, AlertCircle, Volume2, VolumeX, 
 import SourceCard from './SourceCard';
 import MarkdownContent from './MarkdownContent';
 import { synthesizeSpeech, isNativeMobileApp, getApiBaseUrl } from '../services/api';
+import { isNativeAndroidSpeechAvailable, speakWithNativeAndroid, stopNativeAndroidSpeech } from '../services/nativeSpeech';
 import { TRANSLATIONS } from '../services/i18n';
 
 export default function ChatMessage({ message, onSelectFollowUp, currentLang }) {
@@ -113,6 +114,7 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
     if (isSpeaking || isPreparingSpeech) {
       speechRequestRef.current += 1;
       speech?.cancel();
+      void stopNativeAndroidSpeech();
       clearAudio();
       setIsSpeaking(false);
       setIsPreparingSpeech(false);
@@ -120,6 +122,7 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
     }
 
     speech?.cancel();
+    void stopNativeAndroidSpeech();
     clearAudio();
     const originalText = String(message.content);
     const plainText = originalText
@@ -214,6 +217,55 @@ export default function ChatMessage({ message, onSelectFollowUp, currentLang }) 
       };
       speech.speak(utterance);
     };
+
+    const speakOnNativeAndroid = async () => {
+      if (speechRequestRef.current !== requestId) return;
+      setIsPreparingSpeech(true);
+      setSpeechPlaybackError('');
+      try {
+        await speakWithNativeAndroid(plainText, languageCode, {
+          onStart: () => {
+            if (speechRequestRef.current !== requestId) return;
+            setIsPreparingSpeech(false);
+            setIsSpeaking(true);
+          },
+          onDone: () => {
+            if (speechRequestRef.current !== requestId) return;
+            setIsPreparingSpeech(false);
+            setIsSpeaking(false);
+          },
+          onError: () => {
+            if (speechRequestRef.current !== requestId) return;
+            setIsPreparingSpeech(false);
+            setIsSpeaking(false);
+            if (speech) {
+              speakWithDeviceTts(false);
+            } else {
+              setSpeechPlaybackError(t.playbackError);
+            }
+          }
+        });
+      } catch {
+        if (speechRequestRef.current !== requestId) return;
+        setIsPreparingSpeech(false);
+        if (speech) {
+          speakWithDeviceTts(false);
+        } else {
+          setSpeechPlaybackError(t.playbackError);
+        }
+      }
+    };
+
+    if (isNativeAndroidSpeechAvailable()) {
+      if (remoteEndpointReady) {
+        void playGeminiSpeech(plainText, languageCode, requestId, () => {
+          void speakOnNativeAndroid();
+        });
+      } else {
+        void speakOnNativeAndroid();
+      }
+      return;
+    }
 
     if ((isNativeMobileApp() && remoteEndpointReady) || !speech || (!matchingVoice && !isNativeMobileApp() && remoteEndpointReady)) {
       void playGeminiSpeech(

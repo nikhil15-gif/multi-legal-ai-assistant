@@ -123,7 +123,7 @@ export default function Navbar({
                 className="appearance-none bg-transparent text-xs font-semibold text-amber-100 pl-7 sm:pl-8 pr-6 sm:pr-7 h-full max-w-[132px] sm:max-w-none truncate focus:outline-none cursor-pointer tracking-wide"
                 aria-label={t.languageSelect}
               >
-                <option value="auto" className="bg-slate-950 text-amber-300 font-bold">🌐 Auto-Detect</option>
+                <option value="auto" className="bg-slate-950 text-amber-300 font-bold">Auto-Detect</option>
                 <option value="en" className="bg-slate-950 text-slate-100">English</option>
                 <option value="hi" className="bg-slate-950 text-slate-100">हिन्दी (Hindi)</option>
                 <option value="kn" className="bg-slate-950 text-slate-100">ಕನ್ನಡ (Kannada)</option>
