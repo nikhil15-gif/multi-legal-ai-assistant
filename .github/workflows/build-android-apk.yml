@@ -14,6 +14,9 @@ on:
       - 'frontend/**'
       - '.github/workflows/build-android-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     name: Build Android Debug APK
@@ -68,3 +71,12 @@ jobs:
           name: LegalSaathi-AI-debug-apk
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish Debug APK to v1.0.0-android Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/LegalSaathi-AI.apk
+          gh release upload v1.0.0-android /tmp/LegalSaathi-AI.apk --clobber --repo "${{ github.repository }}" || \
+          gh release create v1.0.0-android /tmp/LegalSaathi-AI.apk --target "${{ github.sha }}" --title "LegalSaathi AI (Android APK)" --notes "Standalone Android APK (Android 7.0+ / API 24+)." --repo "${{ github.repository }}"
