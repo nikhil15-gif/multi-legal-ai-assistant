@@ -54,6 +54,7 @@ backend/models/
 *.jpeg
 !frontend/src/assets/lady-justice-hero.png
 !frontend/src/assets/legal-library-still-life.png
+!frontend/android/**/*.png
 
 # IDE
 .vscode/
