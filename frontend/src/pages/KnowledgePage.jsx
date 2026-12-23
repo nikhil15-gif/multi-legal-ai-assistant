@@ -20,18 +20,22 @@ import {
   updateStatuteSource,
   compareRetrieval
 } from '../services/api';
+import {
+  getOfflineLegalCategories,
+  searchOfflineLegalKnowledge
+} from '../services/offlineLegalFallback';
 import { TRANSLATIONS } from '../services/i18n';
 
 export default function KnowledgePage({ currentLang, onAskAboutTopic }) {
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
   const [activeTab, setActiveTab] = useState('explorer'); // 'explorer', 'registry', 'benchmark'
 
-  // Explorer state
-  const [categories, setCategories] = useState([]);
+  // Explorer state (seeded immediately from bundled dataset for instant zero-spinner rendering)
+  const [categories, setCategories] = useState(() => getOfflineLegalCategories());
   const [selected, setSelected] = useState('');
   const [query, setQuery] = useState('');
-  const [records, setRecords] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [records, setRecords] = useState(() => searchOfflineLegalKnowledge('', '').results || []);
+  const [loading, setLoading] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(null);
 
   // Registry state
@@ -54,7 +58,7 @@ export default function KnowledgePage({ currentLang, onAskAboutTopic }) {
   const [comparing, setComparing] = useState(false);
 
   const loadExplorer = async (nextQuery = query, nextCategory = selected) => {
-    setLoading(true);
+    setRecords(searchOfflineLegalKnowledge(nextQuery, nextCategory).results || []);
     try {
       const result = await searchLegalKnowledge(nextQuery, nextCategory);
       setRecords(result.results || []);

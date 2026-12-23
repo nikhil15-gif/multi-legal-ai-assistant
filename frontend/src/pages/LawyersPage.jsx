@@ -6,20 +6,22 @@ import {
 } from 'lucide-react';
 import { TRANSLATIONS } from '../services/i18n';
 import { fetchLawyers, bookConsultation } from '../services/api';
+import { getOfflineLawyers } from '../services/offlineLegalFallback';
 
 export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
+  const initialDirectory = useMemo(() => getOfflineLawyers(), []);
 
-  const [lawyers, setLawyers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [lawyers, setLawyers] = useState(initialDirectory.lawyers || []);
+  const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSpecialization, setSelectedSpecialization] = useState('All');
   const [selectedCity, setSelectedCity] = useState('All');
   const [selectedLanguage, setSelectedLanguage] = useState('All');
   const [legalAidOnly, setLegalAidOnly] = useState(false);
-  const [availableCities, setAvailableCities] = useState([]);
-  const [availableSpecializations, setAvailableSpecializations] = useState([]);
-  const [availableLanguages, setAvailableLanguages] = useState([]);
+  const [availableCities, setAvailableCities] = useState(initialDirectory.available_cities || []);
+  const [availableSpecializations, setAvailableSpecializations] = useState(initialDirectory.available_specializations || []);
+  const [availableLanguages, setAvailableLanguages] = useState(initialDirectory.available_languages || []);
 
   // Modal State
   const [bookingLawyer, setBookingLawyer] = useState(null);
@@ -37,15 +39,17 @@ export default function LawyersPage({ currentLang, onStartChatWithPrompt }) {
   const [bookingError, setBookingError] = useState(null);
 
   const loadLawyersData = async () => {
-    setLoading(true);
+    const filterArgs = {
+      query: searchQuery,
+      specialization: selectedSpecialization,
+      city: selectedCity,
+      language: selectedLanguage,
+      legalAid: legalAidOnly
+    };
+    const instant = getOfflineLawyers(filterArgs);
+    setLawyers(instant.lawyers || []);
     try {
-      const data = await fetchLawyers({
-        query: searchQuery,
-        specialization: selectedSpecialization,
-        city: selectedCity,
-        language: selectedLanguage,
-        legalAid: legalAidOnly
-      });
+      const data = await fetchLawyers(filterArgs);
       setLawyers(data.lawyers || []);
       if (data.available_cities) setAvailableCities(data.available_cities);
       if (data.available_specializations) setAvailableSpecializations(data.available_specializations);

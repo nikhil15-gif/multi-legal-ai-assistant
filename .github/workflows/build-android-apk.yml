@@ -6,7 +6,7 @@ on:
       api_url:
         description: 'Default backend API base URL baked into APK'
         required: false
-        default: 'https://alternatively-broad-advantage-kids.trycloudflare.com'
+        default: 'http://10.71.142.225:8000'
   push:
     branches:
       - main
@@ -50,7 +50,7 @@ jobs:
 
       - name: Install frontend dependencies & sync Capacitor
         env:
-          VITE_API_URL: ${{ github.event.inputs.api_url || 'https://alternatively-broad-advantage-kids.trycloudflare.com' }}
+          VITE_API_URL: ${{ github.event.inputs.api_url || 'http://10.71.142.225:8000' }}
         run: |
           npm ci
           npm run build
