@@ -9,7 +9,7 @@ import LawyersPage from './pages/LawyersPage';
 import AboutPage from './pages/AboutPage';
 import SettingsPage from './pages/SettingsPage';
 import { useTheme } from './hooks/useTheme';
-import { fetchAiStatus } from './services/api';
+import { fetchAiStatus, probeAutoBackendUrl } from './services/api';
 import { Scale, Heart, ShieldAlert, PhoneCall } from 'lucide-react';
 import { TRANSLATIONS } from './services/i18n';
 
@@ -79,6 +79,9 @@ export default function App() {
 
   useEffect(() => {
     loadAiStatus();
+    probeAutoBackendUrl().then((origin) => {
+      if (origin) loadAiStatus();
+    });
     const statusTimer = window.setInterval(loadAiStatus, 15000);
     return () => window.clearInterval(statusTimer);
   }, []);

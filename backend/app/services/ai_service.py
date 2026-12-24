@@ -201,12 +201,14 @@ Instructions:
                         llm_answer = translated_answer
                         script_ok = True
                 if script_ok:
+                    if target_lang == "en" and "15100" not in llm_answer:
+                        llm_answer += "\n\nFor general Indian legal aid or queries outside this knowledge base, contact NALSA Helpline: **15100**."
                     return {
                         "answer": llm_answer,
                         "provider": llm_provider,
                         "model": llm_result.get("model", "legal-counsel"),
                         "latency_seconds": llm_result.get("latency_seconds"),
-                        "knowledge_covered": True,
+                        "knowledge_covered": False,
                         "claim_citations": [],
                         "temporal_warning": None,
                         "fallback_used": False

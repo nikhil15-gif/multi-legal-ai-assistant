@@ -40,8 +40,12 @@ export {
 };
 
 const API_URL_STORAGE_KEY = 'legalsaathi_api_url';
+const AUTO_DISCOVERY_ORIGINS = ['http://10.71.142.225:8000', 'http://10.0.2.2:8000'];
 const UNREACHABLE_HTTP_CODES = new Set([502, 503, 504, 530]);
 let offlineCooldownUntil = 0;
+let discoveredBackendOrigin = '';
+let autoDiscoveryPromise = null;
+let autoDiscoverySuppressed = false;
 
 function isOfflineCooldownActive() {
   return Date.now() < offlineCooldownUntil;
@@ -114,6 +118,8 @@ export function getStoredBackendUrl() {
 export function setStoredBackendUrl(rawUrl) {
   markServerReachable();
   const cleaned = normalizeServerInput(rawUrl);
+  discoveredBackendOrigin = '';
+  autoDiscoverySuppressed = !cleaned;
   try {
     if (!cleaned) {
       localStorage.removeItem(API_URL_STORAGE_KEY);
@@ -135,10 +141,67 @@ export function getApiBaseUrl() {
   if (envUrl) {
     return `${envUrl}/api`;
   }
+  if (discoveredBackendOrigin) {
+    return `${discoveredBackendOrigin}/api`;
+  }
   if (isNativeMobileApp()) {
     return '';
   }
   return '/api';
+}
+
+export async function probeAutoBackendUrl(timeoutMs = 1200) {
+  if (!isNativeMobileApp() || autoDiscoverySuppressed) return '';
+  if (normalizeServerInput(getStoredBackendUrl()) || normalizeServerInput(import.meta.env.VITE_API_URL || '')) {
+    return '';
+  }
+  if (discoveredBackendOrigin) {
+    return discoveredBackendOrigin;
+  }
+  if (autoDiscoveryPromise) {
+    return autoDiscoveryPromise;
+  }
+
+  autoDiscoveryPromise = new Promise((resolve) => {
+    let settled = false;
+    let remaining = AUTO_DISCOVERY_ORIGINS.length;
+
+    const finishIfDone = () => {
+      if (!settled && remaining <= 0) {
+        settled = true;
+        resolve('');
+      }
+    };
+
+    AUTO_DISCOVERY_ORIGINS.forEach((origin) => {
+      fetchWithTimeout(`${origin}/api/health`, {}, timeoutMs)
+        .then(async (response) => {
+          if (!response.ok || isUnexpectedResponse(response)) return null;
+          const data = await response.json().catch(() => null);
+          if (data && (data.status === 'healthy' || data.service)) {
+            return origin;
+          }
+          return null;
+        })
+        .then((matchedOrigin) => {
+          if (!settled && matchedOrigin) {
+            settled = true;
+            discoveredBackendOrigin = matchedOrigin;
+            markServerReachable();
+            resolve(matchedOrigin);
+          }
+        })
+        .catch(() => null)
+        .finally(() => {
+          remaining -= 1;
+          finishIfDone();
+        });
+    });
+  }).finally(() => {
+    autoDiscoveryPromise = null;
+  });
+
+  return autoDiscoveryPromise;
 }
 
 export function shouldUseRemoteVoiceEndpoint() {

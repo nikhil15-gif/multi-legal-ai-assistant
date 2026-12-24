@@ -136,11 +136,11 @@ class GeminiService:
 
         now = time.time()
         models_to_try = []
-        for m in (self.model, "gemini-3-flash-preview", self.fallback_model, "gemini-3.7-flash"):
+        for m in ("gemini-3-flash-preview", self.model, self.fallback_model, "gemini-3.7-flash"):
             if m and m not in models_to_try and m not in self._unhealthy_models and self._cooldown_until.get(m, 0) <= now:
                 models_to_try.append(m)
         if not models_to_try:
-            models_to_try = [self.model, "gemini-3-flash-preview"]
+            models_to_try = ["gemini-3-flash-preview", self.model]
         last_error = None
         req_timeout = min(max(self.timeout_seconds, 8), 10)
         models_to_try = models_to_try[:2]

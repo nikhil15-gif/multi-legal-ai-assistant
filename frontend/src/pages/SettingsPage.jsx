@@ -63,6 +63,10 @@ export default function SettingsPage({ currentLang, setCurrentLang, theme, toggl
   const [testingServer, setTestingServer] = useState(false);
   const [serverStatusMsg, setServerStatusMsg] = useState(null);
 
+  useEffect(() => {
+    setActiveApiBase(getApiBaseUrl() || 'Standalone (On-Device)');
+  }, [aiStatus]);
+
   // Optional Direct Mobile-Data Gemini API Key (Zero PC Needed)
   const [geminiKeyInput, setGeminiKeyInput] = useState(() => getStoredGeminiKey());
   const [testingGeminiKey, setTestingGeminiKey] = useState(false);

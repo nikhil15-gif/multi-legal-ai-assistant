@@ -532,14 +532,14 @@ class LegalRetrievalService:
         for i in range(num_records):
             kw = float(kw_scores[i])
             dense = float(dense_scores[i])
-            
-            # Gating: if there is no keyword/concept topical overlap, heavily discount dense projection
-            if kw < 0.02:
-                score = kw * 0.5 + dense * 0.1
-            elif retrieval_mode == "tfidf":
+
+            if retrieval_mode == "tfidf":
                 score = kw
             elif retrieval_mode == "semantic":
                 score = dense
+            elif kw < 0.08 and not has_concept_overlap:
+                # Gating: reject spurious dense matches on out-of-scope queries lacking real lexical/concept match
+                score = kw * 0.5 + dense * 0.1
             else:  # hybrid
                 # 55% keyword + 45% multilingual dense semantic
                 score = 0.55 * kw + 0.45 * dense
